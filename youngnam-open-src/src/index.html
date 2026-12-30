@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>영남 오픈</title>
+<meta name="claude:search" content="온라인 테니스 대전 게임. 대기실에 지금 접속한 사람 명단이 보이고, 코트에 두 사람이 들어오면 바로 경기가 시작되며, 결과는 점수 랭킹에 쌓인다. 선수 뒤에서 내려다보는 입체 클레이 코트에서 큰 머리 캐릭터를 손가락으로 움직여 랠리한다. 컴퓨터와 연습, 한 폰으로 둘이 하는 대결도 있다. Online multiplayer tennis with lobby, matchmaking, ladder ranking and chibi avatars.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="영남테니스클럽">
+<meta property="og:title" content="영남 오픈 · 온라인 테니스 대전">
+<meta property="og:description" content="방을 만들고 골라 들어가 한 판. 관전, 채팅, 랭킹, 대회까지 폰으로 즐기는 영남테니스클럽 게임입니다.">
+<meta property="og:image" content="https://hoons9096-cloud.github.io/Tennis-invite/youngnam-open.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://hoons9096-cloud.github.io/Tennis-invite/youngnam-open.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#b9502c">
+<link rel="icon" type="image/png" href="https://hoons9096-cloud.github.io/Tennis-invite/youngnam-icon.png">
+<link rel="apple-touch-icon" href="https://hoons9096-cloud.github.io/Tennis-invite/youngnam-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@500;700&display=swap">
+<style>
+:root{--ink:#2b1611;--clay:#b9502c;--ball:#dff02a;--mute:#6f5148;--soft:#f6e6de;--green:#1f4d3b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:#b9502c;color:var(--ink);font:500 18px/1.5 'Noto Sans KR',sans-serif;word-break:keep-all;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+h1,h2,.big,button{font-family:'Do Hyeon','Noto Sans KR',sans-serif;font-weight:400}
+h1,h2,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+button{font-size:22px;line-height:1.2;min-height:52px;padding:8px 16px;border:0;border-radius:14px;background:var(--soft);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button.go{background:var(--ball);width:100%;min-height:76px;font-size:32px;box-shadow:0 5px 0 #9fae12}
+button.go:active{transform:translateY(4px);box-shadow:0 1px 0 #9fae12}
+button.go small{display:block;font:500 16px/1.3 'Noto Sans KR',sans-serif}
+button:focus-visible,input:focus-visible{outline:4px solid #1d5a8a;outline-offset:2px}
+button:disabled{opacity:.45}
+input{font:700 22px 'Noto Sans KR',sans-serif;color:var(--ink);background:var(--soft);border:0;border-radius:12px;height:58px;padding:0 16px;width:100%;user-select:text;-webkit-user-select:text}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#hero{position:fixed;inset:0 0 auto;width:100%;display:block}
+#lobby{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center}
+#lobby header{width:100%;flex:none;display:flex;flex-direction:column;justify-content:flex-start;padding:18px 16px 0;color:#fff;text-align:center}
+#lobby h1{font-size:clamp(44px,13vw,72px);line-height:1;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill}
+#conn{align-self:center;margin-top:8px;font-size:16px;font-weight:700;background:var(--ink);padding:2px 12px;border-radius:8px}
+#sheet{flex:1;width:min(100%,620px);background:#fff;border-radius:24px 24px 0 0;padding:18px 18px 28px;overflow-y:auto}
+#me{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;margin-bottom:12px}
+#face{padding:0;min-height:0;width:64px;height:64px;border-radius:50%;background:none;box-shadow:0 0 0 3px var(--ball)}
+canvas{display:block}
+#me b{display:block;font:400 30px/1.1 'Do Hyeon',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#me span{display:block;color:var(--mute);font-size:16px}
+#me small{display:block;color:var(--mute);font-size:13px}
+#myrec{font-size:17px;min-height:44px;padding:4px 12px}
+#tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 6px}
+#tabs button{font-size:20px;padding:8px 4px}
+#tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+#who li,#rank li{display:grid;align-items:center;gap:0 10px;padding:10px 0;border-bottom:2px solid var(--soft);font-size:20px}
+#who li{grid-template-columns:40px minmax(0,1fr) auto}
+#who b,#rank b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#who small,#rank small{display:block;font-size:16px;color:var(--mute)}
+#who li.seek small{color:var(--clay);font-weight:700}
+#who button{font-size:20px;min-height:48px;background:var(--ball)}
+#who button.off{background:var(--soft)}
+#rank li{grid-template-columns:26px 36px minmax(0,1fr) auto}
+#rank span{font:400 26px 'Do Hyeon',sans-serif}
+#rank li.mine{background:#f7fbc9;margin:0 -10px;padding:10px}
+#msgs{max-height:300px;overflow-y:auto;margin-bottom:8px}
+#msgs li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 10px;padding:7px 0;align-items:start}
+#msgs b{font-weight:700;font-size:16px}#msgs small{color:var(--mute);font-size:13px;margin-left:6px}
+#msgs p{font-size:18px;line-height:1.35;overflow-wrap:anywhere}
+#msgs li.mine b{color:var(--clay)}
+#say{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#say input{height:52px;font-size:18px;font-weight:500}
+#send{background:var(--ball)}
+#unread{display:inline-block;min-width:22px;padding:0 6px;border-radius:11px;background:var(--clay);color:#fff;font-size:15px}
+#unread:empty{display:none}
+#roomhd{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
+#roomhd b{font:400 24px 'Do Hyeon',sans-serif}
+#mkroom{font-size:19px;min-height:46px;background:var(--ink);color:#fff}
+#rooms li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:0 10px;padding:10px 0;border-bottom:2px solid var(--soft);font-size:20px}
+#rooms b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rooms small{display:block;font-size:16px;color:var(--mute)}
+#rooms button{font-size:20px;min-height:48px;background:var(--ball)}
+#rooms button.off{background:var(--soft)}
+#rooms span.done{font-size:14px;color:var(--mute);text-align:right;line-height:1.2}
+#cupbox button.share{width:100%;min-height:46px;margin-top:8px;font-size:19px;background:var(--ball);color:var(--ink)}
+#cupbox details{margin-top:6px}
+#cupbox summary{font-weight:700;font-size:16px;min-height:36px;display:flex;align-items:center;cursor:pointer;text-decoration:underline}
+#cupbox ul{margin:0 0 4px;padding-left:18px;font-size:15px;line-height:1.5}
+#rank li small em{font-style:normal;color:var(--clay);font-weight:700}
+.hint{color:var(--mute);font-size:14px;line-height:1.4;margin-top:4px}
+#cupbox{background:var(--green);color:#fff;border-radius:16px;padding:12px 14px;margin-bottom:12px}
+#cupbox b{display:block;font:400 26px/1.15 'Do Hyeon',sans-serif;overflow-wrap:anywhere}
+#cupbox span{display:block;font-size:16px;line-height:1.4}
+#cupbox em{font-style:normal;color:var(--ball);font-weight:700}
+#rsel{margin:4px 0 6px}#rsel button{min-height:44px}
+#rank li.champ{background:#f7fbc9;margin:0 -10px;padding:10px}
+#rank li i{font-style:normal;font-size:14px;font-weight:700;background:var(--clay);color:#fff;border-radius:8px;padding:1px 8px;margin-left:6px}
+#who li span.done{font-size:14px;color:var(--mute);text-align:right;line-height:1.2}
+#admlink{min-height:44px;font-size:15px;background:none;color:var(--mute);text-decoration:underline;padding:4px 8px}
+#adm input{height:52px;font-size:19px;font-weight:500}
+#adm label{display:block;font-weight:700}
+#admmsg,#cnote,#asks,#nmhint,#recs{color:var(--mute);font-size:16px}
+#nmhint{margin-top:8px}
+#recl li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:0 10px;padding:9px 0;border-bottom:2px solid var(--soft);font-size:19px}
+#recl small{display:block;font-size:15px;color:var(--mute)}
+#recl i{font-style:normal;font-size:13px;font-weight:700;background:var(--green);color:#fff;border-radius:8px;padding:1px 8px;margin-left:6px;white-space:nowrap}
+#recl span{font:400 22px 'Do Hyeon',sans-serif;text-align:right}
+#recl span.w{color:var(--green)}#recl span.l{color:var(--clay)}
+#recl span small{font:500 13px 'Noto Sans KR',sans-serif}
+#rank li,#who li>canvas,#who li>div{cursor:pointer}
+#admmsg:empty,#cnote:empty,#asks:empty{display:none}
+#adm button:disabled{opacity:.45}
+#rnote{white-space:pre-line}
+/* 첫 화면: 선수 명패(점수판처럼 어두운 띠) + 큰 시작 단추 + 방 목록, 아래에 화면 고르는 줄 */
+#sheet{padding:14px 16px 20px}
+.sec{font-size:22px;line-height:1.2;margin:20px 0 6px}
+#sheet>:not([hidden])>.sec:first-child{margin-top:2px}
+#me{background:var(--ink);color:#fff;border-radius:18px;padding:10px 10px 10px 12px;margin-bottom:10px;gap:12px}
+#face{width:58px;height:58px;box-shadow:0 0 0 3px var(--ball);background:#f6e3d6}
+#meinfo b{display:block;font:400 28px/1.15 'Do Hyeon',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#meinfo small{display:block;color:rgba(255,255,255,.62);font-size:13px;line-height:1.3}
+#myrec{background:rgba(255,255,255,.1);color:#fff;border-radius:12px;min-height:58px;padding:6px 12px;text-align:right}
+#myrec b{display:block;font:400 30px/1 'Do Hyeon',sans-serif;color:var(--ball)}
+#myrec small{display:block;font:500 13px/1.3 'Noto Sans KR',sans-serif;color:rgba(255,255,255,.75);white-space:nowrap}
+#play{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px}
+#play .go{min-height:84px}
+#mkroom{font-size:21px;line-height:1.15;min-height:84px;background:var(--ink);color:#fff;border-radius:14px;box-shadow:0 5px 0 #0e0705}
+#mkroom:active{transform:translateY(4px);box-shadow:0 1px 0 #0e0705}
+#solo{margin-top:0}#solo button{font-size:20px}
+#msgs{max-height:44vh}
+#foot{color:var(--mute);font-size:15px;line-height:1.5;margin-top:14px}
+#share{width:100%;margin-top:14px;font-size:20px;background:var(--ball)}
+#morebtn{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+#sound{font-size:18px;min-height:48px}
+#tabs{flex:none;width:min(100%,620px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:0;background:#fff;border-top:2px solid var(--soft);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+#tabs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:58px;padding:4px 0;background:none;border-radius:12px;color:var(--mute);font:700 14px/1.2 'Noto Sans KR',sans-serif}
+#tabs button svg{display:block}
+#tabs button[aria-selected=true]{background:none;color:var(--ink)}
+#tabs button[aria-selected=true] svg{background:var(--ball);border-radius:10px;box-shadow:0 0 0 4px var(--ball)}
+#tabs i{position:absolute;top:2px;left:50%;margin-left:10px;min-width:20px;padding:0 5px;border-radius:10px;background:var(--ink);color:#fff;font:700 12px/20px 'Noto Sans KR',sans-serif;font-style:normal}
+#tabs i:empty{display:none}
+#tabs #unread{background:var(--clay)}
+li.empty{display:block!important;color:var(--mute);font-size:17px!important;border:0!important}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:18px}
+.lab{font-weight:700;margin:16px 0 6px}
+.opt{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.opt button{font-size:19px;padding:6px 4px}
+.opt button[aria-pressed=true]{background:var(--clay);color:#fff}
+#sty button small{display:block;font:500 14px/1.3 'Noto Sans KR',sans-serif}
+#sty{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+#how{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0;font-size:17px}#how dt{font-weight:700}#how dd{margin:0}
+#foot{margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--mute);font-size:15px}
+#foot button{font-size:16px;min-height:44px;padding:4px 12px;flex:none}
+</style>
+<canvas id="hero" aria-label="두 선수가 랠리하는 클레이 코트 그림"></canvas>
+<main id="lobby">
+  <header><h1>영남 오픈</h1><p id="conn" role="status">접속하는 중</p></header>
+  <div id="sheet">
+    <section id="home">
+      <div id="me">
+        <button id="face" aria-label="내 캐릭터 모습 바꾸기"></button>
+        <div id="meinfo"><b id="myname"></b><small>얼굴을 누르면 모습이 바뀝니다</small></div>
+        <button id="myrec" aria-label="내 점수와 전적 보기"><b id="myrate"></b><small id="mywl"></small></button>
+      </div>
+      <div id="cupbox" hidden></div>
+      <div id="play">
+        <button class="go" id="enter">빠른 대전<small>열린 방에 들어가거나, 없으면 방을 만들어 기다립니다</small></button>
+        <button id="mkroom">방<br>만들기</button>
+      </div>
+      <h2 class="sec">방 목록</h2>
+      <ul id="rooms"><li class="empty">방 목록을 불러오는 중입니다.</li></ul>
+      <h2 class="sec">연습</h2>
+      <div class="two" id="solo"><button id="cpu">컴퓨터와 연습</button><button id="duel">한 폰으로 둘이</button></div>
+    </section>
+    <section id="whobox" hidden>
+      <h2 class="sec">지금 접속한 사람</h2>
+      <ul id="who"><li class="empty">접속자 명단을 불러오는 중입니다.</li></ul>
+    </section>
+    <div id="chat" hidden>
+      <h2 class="sec">대기실 채팅</h2>
+      <ol id="msgs" aria-live="polite"></ol>
+      <form id="say"><input id="msg" maxlength="60" autocomplete="off" enterkeyhint="send" aria-label="채팅 내용" placeholder="한마디 남기기"><button id="send">보내기</button></form>
+    </div>
+    <div id="rankbox" hidden>
+      <h2 class="sec">랭킹</h2>
+      <div class="opt" id="rsel" role="group" aria-label="순위 종류" hidden><button data-r="cup">대회 순위</button><button data-r="all">전체 순위</button></div><ol id="rank"></ol>
+    </div>
+    <section id="more" hidden>
+      <h2 class="sec">내 유형</h2>
+      <div class="opt" id="sty" role="group" aria-label="내 유형"></div>
+      <h2 class="sec">치는 법</h2>
+      <dl id="how"><dt>이동</dt><dd>화면 아래쪽이 내 선수입니다. 화면을 끌면 움직이고, 공에 닿으면 알아서 칩니다.</dd>
+    <dt>서브</dt><dd>흰 원이 노란 원에 겹칠 때, 서브를 보내고 싶은 쪽을 누릅니다. 정확히 맞추면 강서브가 됩니다.</dd>
+    <dt>방향</dt><dd>공을 몸 오른쪽에 맞히면 오른쪽으로, 왼쪽이면 왼쪽으로 갑니다.</dd>
+    <dt>퍼펙트</dt><dd>공이 올 곳에 먼저 가서 멈춰 서고, 몸 옆에서 맞히면 퍼펙트. 더 빠르고 깊게 갑니다. 뛰면서 겨우 닿으면 공이 밀려 약해집니다.</dd>
+    <dt>집중</dt><dd>공을 칠수록 오른쪽 아래 집중 단추가 찹니다. 가득 찼을 때 누르면 다음 공이 불꽃 샷이 됩니다. 밀린 자세로 치면 네트에 걸립니다.</dd>
+    <dt>드롭·로브</dt><dd>앞으로 뛰면서 치면 드롭, 뒤로 물러나면서 치면 로브입니다.</dd>
+    <dt>방</dt><dd>방을 만들어 기다리거나, 방 목록에서 골라 들어갑니다. 경기 중인 방은 관전할 수 있습니다.</dd>
+    <dt>전적</dt><dd>랭킹이나 접속자 명단에서 사람을 누르면 그 사람이 누구와 붙어 어떻게 됐는지 나옵니다.</dd>
+    <dt>관전</dt><dd>경기 중인 사람 옆의 관전을 누르면 그 경기를 봅니다. 보는 사람은 코트 옆 관중석에 앉고 머리 위에 이름이 뜹니다.</dd></dl>
+      <p id="foot">온라인 경기는 7점 승부입니다. 점수가 높은 상대를 이기면 더 많이 오르고, 낮은 상대에게 지면 더 많이 내려갑니다. 도중에 나가거나 포기하면 패배입니다.</p>
+      <button id="share">카톡방에 게임 주소 알리기</button>
+      <div id="morebtn"><button id="sound"></button><button id="admlink">관리자</button></div>
+    </section>
+  </div>
+  <nav id="tabs" role="tablist" aria-label="화면 고르기">
+    <button role="tab" data-t="home" aria-selected="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M5.3 6.7c2.7 1.4 4.2 3.6 4.2 6.3 0 2.2-.9 4.1-2.3 5.6"/><path d="M18.7 17.3c-2.7-1.4-4.2-3.6-4.2-6.3 0-2.2.9-4.1 2.3-5.6"/></svg><span>대전</span></button>
+    <button role="tab" data-t="who" aria-selected="false"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16.5 14.2c2.7.4 4.5 2.6 4.5 5.8"/></svg><span>접속자</span><i id="cnt"></i></button>
+    <button role="tab" data-t="chat" aria-selected="false"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11h-9l-4.5 4v-4H4z"/></svg><span>채팅</span><i id="unread"></i></button>
+    <button role="tab" data-t="rank" aria-selected="false"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/></svg><span>랭킹</span></button>
+    <button role="tab" data-t="more" aria-selected="false"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></svg><span>설정</span></button>
+  </nav>
+</main>
+
+<style>
+#rally{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#bar{position:fixed;inset:0 0 auto;display:flex;justify-content:flex-end;padding:6px 8px;pointer-events:none}
+#bar.mid{inset:50% 0 auto;margin-top:-28px}
+#barmsg{position:fixed;left:8px;top:82px;max-width:calc(100% - 16px);font-size:15px;font-weight:700;color:#fff;background:rgba(43,22,17,.88);padding:4px 12px;border-radius:10px}
+#exit{flex:none;font-size:18px;min-height:44px;padding:4px 14px;pointer-events:auto}
+.modal{position:fixed;left:50%;bottom:0;translate:-50% 0;width:min(100%,620px);max-height:90%;overflow-y:auto;background:#fff;border-radius:24px 24px 0 0;padding:22px 18px 26px;box-shadow:0 -10px 0 rgba(43,22,17,.25)}
+.modal h2{font-size:28px;line-height:1.2;margin-bottom:12px}
+.modal .go{margin-top:16px}
+.modal .back{width:100%;margin-top:12px}
+#veil{position:fixed;inset:0;background:rgba(43,22,17,.45)}
+#res{text-align:center}
+#res .big{font-size:clamp(44px,12vw,64px);line-height:1.1;overflow-wrap:anywhere}
+#rscore{font:400 34px 'Do Hyeon',sans-serif;margin:6px 0}
+#rnote{color:var(--mute)}
+#stats{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px 14px;margin:12px 0 0;font-size:19px}
+#toast{position:fixed;left:50%;bottom:22px;translate:-50% 0;max-width:calc(100% - 32px);background:var(--ink);color:#fff;font-weight:700;padding:10px 18px;border-radius:14px;text-align:center}
+</style>
+<canvas id="rally" hidden aria-label="선수 뒤에서 본 클레이 코트 경기"></canvas>
+<div id="bar" hidden><span id="barmsg"></span><button id="exit">나가기</button></div>
+<div id="veil" hidden></div>
+<section class="modal" id="namebox" hidden>
+  <h2>이름을 적어 주세요</h2>
+  <input id="nm" maxlength="8" autocomplete="off" enterkeyhint="done" aria-label="이름" placeholder="예: 김회장">
+  <p id="nmhint">실명으로 적어 주세요. 한 번 정하면 바꿀 수 없고, 점수와 전적이 이 이름으로 쌓입니다.</p>
+  <button class="go" id="nmok">들어가기</button>
+</section>
+<section class="modal" id="ask" hidden>
+  <h2 id="askt"></h2>
+  <p id="asks"></p>
+  <button class="go" id="yes">수락</button>
+  <button class="back" id="no">다음에</button>
+</section>
+<section class="modal" id="opt" hidden>
+  <h2 id="optt"></h2>
+  <div id="p2box"><p class="lab">위쪽 선수 이름</p><input id="p2" maxlength="8" autocomplete="off" aria-label="위쪽 선수 이름"></div>
+  <div id="optg"></div>
+  <button class="go" id="optgo">경기 시작</button>
+  <button class="back" id="optno">뒤로</button>
+</section>
+<section class="modal" id="pause" hidden>
+  <h2 id="pauset"></h2>
+  <button class="go" id="resume">계속 하기</button>
+  <button class="back" id="quit">나가기</button>
+</section>
+<section class="modal" id="room" hidden>
+  <h2>방 만들기</h2>
+  <input id="rmt" maxlength="16" autocomplete="off" enterkeyhint="done" aria-label="방 이름" placeholder="방 이름 (예: 한 게임 하실 분)">
+  <p class="hint">만들면 컴퓨터와 연습하면서 기다립니다. 누가 들어오면 바로 경기가 시작됩니다.</p>
+  <button class="go" id="rmok">만들기</button>
+  <button class="back" id="rmno">뒤로</button>
+</section>
+<section class="modal" id="rec" hidden>
+  <h2 id="rect"></h2>
+  <p id="recs"></p>
+  <ol id="recl"></ol>
+  <button class="back" id="recno">닫기</button>
+</section>
+<section class="modal" id="adm" hidden>
+  <h2>대회 설정</h2>
+  <p id="admmsg" role="status"></p>
+  <form id="admlogin" hidden>
+    <p class="lab">관리자 아이디</p><input id="adme" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" aria-label="관리자 아이디">
+    <p class="lab">비밀번호</p><input id="admp" type="password" autocomplete="current-password" aria-label="비밀번호">
+    <button class="go" id="admin">로그인</button>
+  </form>
+  <div id="admform" hidden>
+    <p class="lab">대회 이름</p><input id="cname" maxlength="14" autocomplete="off" aria-label="대회 이름" placeholder="예: 신년맞이 대회">
+    <p class="lab">시작</p><input id="cstart" type="datetime-local" aria-label="시작 날짜와 시각">
+    <p class="lab">끝</p><input id="cend" type="datetime-local" aria-label="끝 날짜와 시각">
+    <p class="hint" id="chint"></p>
+    <p class="lab">점수 방식</p>
+    <p class="hint">참여를 늘리려면 승점제, 실력을 가리려면 실력 차 반영이 맞습니다.</p>
+    <div class="opt" id="cmode" role="group" aria-label="점수 방식"><button data-m="elo">실력 차 반영</button><button data-m="fix">승점제</button></div>
+    <div id="celo"><p class="lab">한 경기에 걸린 점수</p><div class="opt" id="ck" role="group" aria-label="한 경기에 걸린 점수"><button data-k="20">작게 20</button><button data-k="32">보통 32</button><button data-k="48">크게 48</button></div></div>
+    <div id="cfix" class="two" hidden><label>이기면 받는 점수<input id="cw" type="number" inputmode="numeric" min="1" max="20" value="3"></label><label>져도 받는 점수 (포기·기권은 0)<input id="cl" type="number" inputmode="numeric" min="0" max="10" value="0"></label></div>
+    <p class="lab">우승 자격: 최소 경기 수</p><input id="cmn" type="number" inputmode="numeric" min="0" max="30" value="5" aria-label="우승 자격 최소 경기 수">
+    <p class="hint">한 경기만 이기고 쉬는 사람이 우승하지 않게 합니다. 0이면 제한이 없습니다.</p>
+    <p id="cnote"></p>
+    <button class="go" id="csave">대회 저장</button>
+    <div class="two"><button id="cstop">지금 끝내기</button><button id="cdel">대회 지우기</button></div>
+    <button class="back" id="admout">로그아웃</button>
+  </div>
+  <button class="back" id="admno">닫기</button>
+</section>
+<section class="modal" id="res" hidden>
+  <p id="rlab"></p><p class="big" id="rwin"></p><p id="rscore"></p><p id="rnote"></p>
+  <div id="stats"></div>
+  <button class="go" id="rnext"></button>
+  <button class="back" id="rhome">대기실로</button>
+</section>
+<div id="toast" role="status" hidden></div>
+<script src="net.js"></script>
+<script src="engine.js"></script>
+<script src="render.js"></script>
+<script src="char.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
