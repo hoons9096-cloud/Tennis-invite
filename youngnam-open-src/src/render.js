@@ -177,7 +177,7 @@ function scene(c,V,t){
       drawChar(c,q[0],q[1]+u*.44,u,a.L||(a.L=mkLook(a.n,a.lk)),{back:false,hd:-1,face:cheer?'happy':'idle',gaze:sp[0]>0?-.8:.8,noR:true,sit:true,j});
       const fn=clamp(u*.4,10,13),by=q[1]-u*(1.42+j);balloon(c,a.n+(i===n-1&&more>0?` 외 ${more}명`:''),q[0],by,fn,V.vw);
       if(a.txt&&t-a.sat<4.6){const z=t-a.sat,fs=clamp(u*.56,14,19)*(z<.14?.55+.45*z/.14:1); // 한마디: 이름 위에 노란 말풍선으로 떴다가 사라진다
-        c.globalAlpha=z>4.1?Math.max(0,1-(z-4.1)/.5):1;balloon(c,a.txt,q[0],by-fn*1.5-fs*.5,fs,V.vw,LIME);c.globalAlpha=1}}})}}
+        c.globalAlpha=z>4.1?Math.max(0,1-(z-4.1)/.5):1;balloon(c,a.bal||a.txt,q[0],by-fn*1.5-fs*.5,fs,V.vw,LIME);c.globalAlpha=1}}})}}
   items.push({y:0,f(){c.drawImage(V.net.cv,V.net.x,V.net.y,V.net.w,V.net.h)}});
   if(B)items.push({y:V.F*B.y,f(){
     const r=ballR(bp[2]),tr=M.rt;
@@ -250,7 +250,7 @@ function hudDraw(c,V,t){
   // 서브 안내
   if(st==='serve'&&!M.msg){const p=M.p[M.srv],mine=M.srv===me&&p.loc&&p.ai==null;
     if(mine&&!M.walk)pillText(c,p.pad?(M.second?'세컨드 서브 · 원이 겹칠 때 단추':'원이 겹칠 때 구질 단추를 누르세요'):M.second?'세컨드 서브 · 원이 겹칠 때 보낼 쪽을 누르세요':'원이 겹칠 때, 보낼 쪽을 누르세요',cx,p.pad?vh*.47:vh-sm*1.5,sm,'rgba(43,22,17,.88)','#fff');
-    else if((M.srv!==me||watch)&&!duel)pillText(c,`${M.names[M.srv]} 서브`,cx,vh-sm*1.5,sm,'rgba(43,22,17,.8)','#fff')}
+    else if((M.srv!==me||watch)&&!duel)pillText(c,`${M.names[M.srv]} 서브`,cx,watch||M.p[V.i].pad?vh*.47:vh-sm*1.5,sm,'rgba(43,22,17,.8)','#fff')} // 아래에 조작판이나 채팅창이 있으면 가운데에 쓴다
   if(N&&N.lag&&st!=='pre'&&M.over==null)pillText(c,'상대 응답을 기다리는 중',cx,vh*.2,sm,'rgba(43,22,17,.88)','#fff');
   if(N&&N.best){c.font="12px 'Noto Sans KR',sans-serif";c.textAlign='right';c.textBaseline='alphabetic';c.fillStyle='rgba(255,255,255,.75)';c.fillText(`지연 ${N.best.rtt<1?(Math.round(N.best.rtt*500)/1000).toFixed(2):'1+'}초`,vw-8,vh-6)}
 }
@@ -258,7 +258,7 @@ const PADBOT=+new URLSearchParams(location.search).get('pb')||104;
 function rsize(){
   DPR=Math.min(devicePixelRatio||1,2);RW=innerWidth;RH=innerHeight;rc.width=Math.round(RW*DPR);rc.height=Math.round(RH*DPR);
   const h=Math.floor(RH/2);
-  VIEWS=M.mode==='duel'?[mkView(0,0,RH-h,RW,h,false,{top:38,bot:6,wx:6.2,nearY:HL+3.1}),mkView(1,0,0,RW,h,true,{top:38,bot:6,wx:6.2,nearY:HL+3.1})]:[mkView(M.me,0,0,RW,RH,false,{top:58,bot:M.p[M.me].pad?PADBOT:M.mode==='watch'?112:14,wx:6.4,crowd:!(M.mode==='net'||M.mode==='watch')})]; // 단추 조작일 때는 아래에 조작판 자리를 남긴다
+  VIEWS=M.mode==='duel'?[mkView(0,0,RH-h,RW,h,false,{top:38,bot:6,wx:6.2,nearY:HL+3.1}),mkView(1,0,0,RW,h,true,{top:38,bot:6,wx:6.2,nearY:HL+3.1})]:[mkView(M.me,0,0,RW,RH,false,{top:58,bot:M.p[M.me].pad?PADBOT:M.mode==='watch'?150:14,wx:6.4,crowd:!(M.mode==='net'||M.mode==='watch')})]; // 단추 조작일 때는 아래에 조작판 자리를 남긴다
   for(const f of M.fx)f.m=false;
 }
 function draw(){

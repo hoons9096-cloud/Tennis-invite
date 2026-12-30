@@ -2,7 +2,7 @@
 const ls={get(k,d){try{const v=localStorage.getItem('wolchon-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem('wolchon-'+k,JSON.stringify(v))}catch(e){}}};
 const AUTO=QS.has('auto')?+QS.get('auto'):null;
-const A={name:String(QS.get('name')||ls.get('name','')||(AUTO!=null?'자동'+Math.floor(10+Math.random()*90):'')).slice(0,8),sty:ls.get('sty','hit'),lk:ls.get('lk',0)|0,mute:ls.get('mute',false),loud:ls.get('loud',false),lv:ls.get('lv',0),spd:ls.get('spd','slow'),len:ls.get('len','g2'),
+const A={name:String(QS.get('name')||ls.get('name','')||(AUTO!=null?'자동'+Math.floor(10+Math.random()*90):'')).slice(0,8),sty:ls.get('sty','hit'),lk:ls.get('lk',0)|0,mute:ls.get('mute',false),loud:ls.get('loud',false),ctl:QS.has('pad')?'pad':ls.get('ctl','drag'),lv:ls.get('lv',0),spd:ls.get('spd','slow'),len:ls.get('len','g2'),
   st:'idle',vs:null,tab:'home',peers:[],rank:[],chat:[],seenChat:ls.get('chatSeen',0),inv:null,ans:null,prompt:null,handled:new Set(),skip:{},view:'lobby',opp:null,game:'',modal:null,cup:null,cupRank:[],rtab:'cup',adm:null,log:[],recOf:'',room:null,rules:false};
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const key=n=>'n'+[...new TextEncoder().encode(String(n).trim().replace(/\s+/g,' ').toLowerCase())].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -31,9 +31,13 @@ function actx(){if(A.mute)return null;try{ac=ac||new(window.AudioContext||window
 function wake(){if(!A.mute)actx()}
 for(const n of['touchend','pointerup','click','keydown'])addEventListener(n,wake,{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
-/* 아이폰 무음 모드: 기본은 폰 설정을 따른다(무음이면 소리 없음). 설정에서 켜면 무음에서도 소리를 낸다 */
-const LOUDOK=!!navigator.audioSession&&(/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent)||QS.has('loud'));
+/* 소리 단추는 하나다. 처음에는 켜져 있되 폰의 무음 모드를 따르고, 단추로 직접 켠 소리는 무음 모드에서도 낸다(아이폰: 오디오 세션을 playback 으로).
+   소리가 안 나면 단추를 껐다 켜면 된다 */
 function audSes(){try{if(navigator.audioSession)navigator.audioSession.type=A.loud&&!A.mute?'playback':'auto'}catch(e){}}
+const SPK=on=>`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3.5 9.2v5.6h3.9l5.1 4.2V5L7.4 9.2z" fill="currentColor"/><path d="${on?'M15.8 8.6a4.8 4.8 0 0 1 0 6.8M18.4 6a8.4 8.4 0 0 1 0 12':'M16 9.4l5.2 5.2m0-5.2L16 14.6'}" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>`;
+function drawSnd(){for(const[id,tx]of[['snd',1],['snd2',0]]){const b=$(id);b.innerHTML=SPK(!A.mute)+(tx?`<span>${A.mute?'끔':'켬'}</span>`:'');b.classList.toggle('off',A.mute);b.setAttribute('aria-label',A.mute?'소리 꺼짐. 누르면 켭니다':'소리 켜짐. 누르면 끕니다');b.setAttribute('aria-pressed',!A.mute)}}
+function soundToggle(){A.mute=!A.mute;ls.set('mute',A.mute);if(!A.mute){A.loud=true;ls.set('loud',true)}audSes();drawSnd();
+  if(!A.mute){wake();snd(700);setTimeout(()=>snd(1050),120)}toast(A.mute?'소리를 껐습니다':'소리를 켰습니다',1200)}
 function snd(f,d=.09,type='triangle',v=.25,f2){const a=actx();if(!a)return;try{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2||f*.5,t+d);
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 function noise(d,freq,q,v,type){const a=actx();if(!a)return;try{
@@ -92,7 +96,7 @@ function drawMe(){
   const r=rec(A.name);$('myname').textContent=A.name||'이름 없음';
   $('myrate').textContent=fmt(rateOf(A.name));$('mywl').textContent=r?`${r.w||0}승 ${r.l||0}패 · 전적`:'전적 보기';
   $('face').replaceChildren(faceCv(A.name||'나',A.lk,64));
-  $('sound').textContent=A.mute?'소리 켜기':'소리 끄기';$('loudbox').hidden=!LOUDOK||A.mute;$('loud').textContent=A.loud?'무음 모드에서도 소리 내기: 켜짐':'무음 모드에서도 소리 내기: 꺼짐';
+  drawSnd();
   $('sty').replaceChildren(...Object.keys(STY).map(k=>{const b=el('button','',STY[k].n);b.append(el('small','',STY[k].d));
     b.setAttribute('aria-pressed',A.sty===k);b.onclick=()=>{A.sty=k;ls.set('sty',k);drawMe();pushLobby()};return b}));
 }
@@ -201,9 +205,9 @@ function toLobby(){
 }
 function startCpu(warm){
   A.game=warm?'warm':'cpu';const ks=Object.keys(STY);
-  newMatch({mode:'cpu',names:[A.name||'나','컴퓨터'],styles:[A.sty,ks[Math.floor(Math.random()*4)]],ai:[AUTO,warm?0:A.lv],me:0,pad:[PAD&&!warm,false],
+  newMatch({mode:'cpu',names:[A.name||'나','컴퓨터'],styles:[A.sty,ks[Math.floor(Math.random()*4)]],ai:[AUTO,warm?0:A.lv],me:0,pad:[A.ctl==='pad'&&!warm,false],
     len:warm?'g4':A.len,sp:SPD[warm?'slow':A.spd],onEnd:warm?()=>setTimeout(()=>{if(A.game==='warm')startCpu(true)},0):endLocal});
-  const tip=PAD&&!warm&&M.p[0].pad;
+  const tip=!warm&&M.p[0].pad;
   court(warm?(A.room&&A.room.t?`방 “${A.room.t}” · 누가 들어오면 바로 시작`:'상대를 기다리는 중 · 들어오면 바로 시작'):tip?'왼쪽 스틱으로 움직이고, 원이 겹칠 때 오른쪽 단추. 누른 뒤에는 스틱 좌우가 공 방향입니다':'',warm?'방 닫기':'멈춤',A.lk,(warm?0:A.lv)+11);
   if(tip){const m=M;setTimeout(()=>{if(M===m)$('barmsg').hidden=true},15000)}
 }
@@ -353,8 +357,9 @@ function audience(){
     const n=String(p.s.nm).slice(0,8),sy=p.s.say&&p.s.say.t?p.s.say:null,o=by.get(n);if(!o)by.set(n,{n,lk:p.s.lk|0,say:sy});else if(sy&&!o.say)o.say=sy}
   const L=[...by.values()].sort((a,b)=>a.n<b.n?-1:1),l=L.map(a=>a.n),old=M.aud;M.aud=l;
   M.audL=L.map(a=>{const o=(M.audL||[]).find(o=>o.n===a.n&&o.lk===a.lk)||{n:a.n,lk:a.lk}; // 같은 사람은 모습을 그대로 둔다
-    if(a.say){if(a.say.n!==o.sn){o.sn=a.say.n;o.txt=String(a.say.t).replace(/\s+/g,' ').slice(0,14);o.sat=perf();if(A.game==='net'&&M.over==null)snd(1040,.07,'sine',.1)}}else o.sn=null; // 새 한마디가 오면 말풍선을 띄운다
+    if(a.say){if(a.say.n!==o.sn){o.sn=a.say.n;o.txt=String(a.say.t).replace(/\s+/g,' ').slice(0,CHMAX);o.bal=o.txt.length>14?o.txt.slice(0,13)+'…':o.txt;o.sat=perf();if(A.game==='net'&&M.over==null)snd(1040,.07,'sine',.1);if(A.game==='watch')wlog(o.n,o.txt)}}else o.sn=null; // 새 한마디가 오면 말풍선을 띄우고 채팅창에 올린다
     return o});
+  if(A.game==='watch'&&old&&Date.now()-A.wt0>2500){for(const n of l)if(!old.includes(n))wlog('',`${n} 님이 관전하러 왔습니다`);for(const n of old)if(!l.includes(n))wlog('',`${n} 님이 나갔습니다`)}
   if(A.game==='net'&&old&&M.over==null)for(const n of l)if(!old.includes(n)){toast(`${n} 님이 관전하러 왔습니다`);sfx('clap')}
 }
 /* 관전: 경기 중인 두 선수의 자료를 받아 같은 경기를 그린다 */
@@ -369,7 +374,7 @@ async function startWatch(p){
     const nmOf=(id,s)=>String(s.nm||(id===p.id?p.s.nm:p.s.vs)||'선수').slice(0,8); // 명단이 덜 왔어도 누른 사람의 정보로 이름을 안다
     newMatch({mode:'watch',names:[nmOf(o[0],s0),nmOf(o[1],s1)],styles:[s0.sy,s1.sy],ai:[null,null],loc:[false,false],me:0,len:'tb',sp:g.sp||.8,onEnd:endWatch});
     watchStart({[o[0]]:0,[o[1]]:1},g);for(const id of ids)watchOn(id,raw[id]);
-    court('','나가기',s0.lk|0,s1.lk|0);M.aud=[A.name];M.audL=[{n:A.name,lk:A.lk}];audience();
+    court('','나가기',s0.lk|0,s1.lk|0);M.aud=[A.name];M.audL=[{n:A.name,lk:A.lk}];A.wt0=Date.now();$('chlog').replaceChildren();wlog('','관전 채팅입니다. 쓴 말은 내 자리 위 말풍선으로도 뜹니다');audience();
   };
   try{A.wch=await Net.watch(mid,ids,(id,s)=>{raw[id]=s;if(!begun)begin();else if(M&&M.watch)watchOn(id,s)})}catch(e){A.wj=null;return toast('관전에 들어가지 못했습니다')}
   if(A.wj!==mid){A.wch&&A.wch.leave();A.wch=null;return}
@@ -452,9 +457,9 @@ addEventListener('keyup',e=>keys.delete(e.code));
 function keysMove(){const p=M.p[M.me],F=sgn(M.me);if(p.ai!=null||p.pad)return;const x=keys.has('ArrowRight')-keys.has('ArrowLeft'),y=keys.has('ArrowDown')-keys.has('ArrowUp');
   if(x||y){p.tx=p.x+F*x*2;p.ty=p.y+F*y*2;M.key=true}else if(M.key){p.tx=p.x;p.ty=p.y;M.key=false}}
 
-/* 스틱과 구질 단추(시험 조작, 주소에 ?pad 를 붙이면 컴퓨터 연습에서 켜진다).
+/* 스틱과 구질 단추(시험 조작. 컴퓨터 연습을 시작할 때 '조작'에서 고른다. 주소에 ?pad 를 붙여도 켜진다).
    왼쪽 스틱은 선수를 움직이고, 오른쪽 단추를 누른 뒤 공이 맞을 때까지는 공을 보낼 방향이 된다. 키보드는 화살표와 A·S·D·F */
-const PAD=QS.has('pad'),stk={id:null,ox:0,oy:0,x:0,y:0};
+const stk={id:null,ox:0,oy:0,x:0,y:0};
 function padTick(){
   const p=M.p[M.me];if(!p.pad)return;
   const kx=keys.has('ArrowRight')-keys.has('ArrowLeft'),ky=keys.has('ArrowDown')-keys.has('ArrowUp'),x=stk.id!=null?stk.x:kx,y=stk.id!=null?stk.y:ky,F=sgn(M.me);
@@ -473,13 +478,15 @@ function padGauge(){const p=M&&M.p[M.me];if(!p||!p.pad)return;const g=Math.round
   sz.addEventListener('pointermove',e=>{if(e.pointerId===stk.id)set(e)});
   for(const n of['pointerup','pointercancel','lostpointercapture'])sz.addEventListener(n,e=>{if(e.pointerId!==stk.id)return;stk.id=null;stk.x=stk.y=0;sn.style.transform='';sb.classList.remove('on');sb.style.left=sb.style.top=''});
   for(const b of document.querySelectorAll('#shots button'))b.addEventListener('pointerdown',e=>{e.preventDefault();if(!M||A.view!=='court'||M.paused)return;padPress(M.me,b.dataset.k);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),130)});
-  $('pad').addEventListener('contextmenu',e=>e.preventDefault());
-  if(PAD)$('cpu').textContent='컴퓨터와 연습 · 단추 조작'}
+  $('pad').addEventListener('contextmenu',e=>e.preventDefault());}
 
 /* 관전 응원: 관전자가 한마디 하면 관중석 자기 자리 위에 말풍선으로 뜬다. 선수와 다른 관전자에게도 보인다 */
 let chT=0,chAt=0;
+const CHMAX=40;
+function wlog(n,t){ // 관전 채팅창에 한 줄. n이 비면 알림 줄
+  const ul=$('chlog'),li=el('li',n?'':'sys');if(n)li.append(el('b','',n));li.append(t);ul.append(li);while(ul.children.length>40)ul.firstChild.remove();ul.scrollTop=ul.scrollHeight}
 function cheer(t){
-  t=String(t||'').trim().replace(/\s+/g,' ').slice(0,14);if(!t||A.game!=='watch'||!M)return;
+  t=String(t||'').trim().replace(/\s+/g,' ').slice(0,CHMAX);if(!t||A.game!=='watch'||!M)return;
   const now=Date.now();if(now-chAt<800)return;chAt=now;A.say={t,n:now%1e9};pushLobby();
   clearTimeout(chT);chT=setTimeout(()=>{A.say=null;pushLobby()},5000); // 말풍선이 진 뒤에는 지워서, 나중에 들어온 사람에게 묵은 말이 뜨지 않게 한다
 }
@@ -507,8 +514,7 @@ $('cstop').onclick=()=>arm2($('cstop'),'지금 끝내기',()=>{const c=A.cup;if(
 $('cdel').onclick=()=>arm2($('cdel'),'대회 지우기',()=>Net.cupSet(null).then(()=>{$('admmsg').textContent='대회를 지웠습니다.';admFill()},()=>{$('admmsg').textContent='지우지 못했습니다.'}));
 $('admout').onclick=()=>{try{sessionStorage.removeItem('wolchon-adm')}catch(e){}A.adm=false;$('admmsg').textContent='로그아웃했습니다.';drawAdm()};
 $('say').onsubmit=e=>{e.preventDefault();sayChat()};
-$('sound').onclick=()=>{A.mute=!A.mute;ls.set('mute',A.mute);audSes();drawMe();snd(700)};
-$('loud').onclick=()=>{A.loud=!A.loud;ls.set('loud',A.loud);audSes();drawMe();snd(700);setTimeout(()=>snd(1050),120)};audSes();
+$('snd').onclick=$('snd2').onclick=soundToggle;audSes();drawSnd();
 $('face').onclick=()=>{A.lk=(A.lk+1)%1000;ls.set('lk',A.lk);drawMe();hero();pushLobby();drawWho();snd(700,.08)};
 $('myrec').onclick=()=>A.name?openRec(A.name):modal('namebox');$('recno').onclick=()=>modal(null);
 $('nmok').onclick=()=>{const v=$('nm').value.trim().replace(/\s+/g,' ').slice(0,8);if(!v)return $('nm').focus();
@@ -517,12 +523,12 @@ $('nmok').onclick=()=>{const v=$('nm').value.trim().replace(/\s+/g,' ').slice(0,
 $('nm').onkeydown=e=>{if(e.key==='Enter')$('nmok').click()};
 $('yes').onclick=()=>{const q=A.prompt,p=q&&A.peers.find(x=>x.id===q.id);if(p&&p.s.inv&&p.s.inv.mid===q.mid)accept(p,p.s.inv);else closeAsk()};
 $('no').onclick=()=>{const q=A.prompt;if(q){A.handled.add(q.mid);A.ans={to:q.id,mid:q.mid,ok:0};pushLobby()}closeAsk()};
-const OPT={lv:['컴퓨터 실력',LV.map((l,i)=>[i,l.n])],spd:['공 빠르기',[['slow','천천히'],['mid','보통'],['fast','빠르게']]],len:['경기 길이',[['tb','7점'],['g2','2게임'],['g4','4게임']]]};
+const OPT={ctl:['조작',[['drag','끌어서 움직이기'],['pad','스틱 + 구질 단추']]],lv:['컴퓨터 실력',LV.map((l,i)=>[i,l.n])],spd:['공 빠르기',[['slow','천천히'],['mid','보통'],['fast','빠르게']]],len:['경기 길이',[['tb','7점'],['g2','2게임'],['g4','4게임']]]};
 function opts(ks){
   $('optg').replaceChildren(...ks.flatMap(k=>{const d=el('div','opt');d.setAttribute('role','group');d.setAttribute('aria-label',OPT[k][0]);
     OPT[k][1].forEach(([v,n])=>{const b=el('button','',n);b.setAttribute('aria-pressed',A[k]===v);b.onclick=()=>{A[k]=v;ls.set(k,v);opts(ks)};d.append(b)});return[el('p','lab',OPT[k][0]),d]}));
 }
-$('cpu').onclick=()=>{A.pick='cpu';$('optt').textContent='컴퓨터와 연습';$('p2box').hidden=true;opts(['lv','spd','len']);modal('opt')};
+$('cpu').onclick=()=>{A.pick='cpu';$('optt').textContent='컴퓨터와 연습';$('p2box').hidden=true;opts(['ctl','lv','spd','len']);modal('opt')};
 $('duel').onclick=()=>{A.pick='duel';$('optt').textContent='폰을 가운데 놓고 마주 앉으세요';$('p2box').hidden=false;$('p2').value=ls.get('p2','');opts(['spd','len']);modal('opt')};
 $('optgo').onclick=()=>{if(A.pick==='cpu')startCpu(false);else{const v=$('p2').value.trim().slice(0,8);ls.set('p2',v);startDuel(v)}};
 $('optno').onclick=()=>modal(null);
