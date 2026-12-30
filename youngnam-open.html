@@ -191,9 +191,10 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
       <div class="opt" id="sty" role="group" aria-label="내 유형"></div>
       <h2 class="sec">치는 법</h2>
       <dl id="how"><dt>이동</dt><dd>화면 아래쪽이 내 선수입니다. 화면을 끌면 움직이고, 공에 닿으면 알아서 칩니다.</dd>
-    <dt>서브</dt><dd>흰 원이 노란 원에 겹칠 때 화면을 누릅니다.</dd>
+    <dt>서브</dt><dd>흰 원이 노란 원에 겹칠 때, 서브를 보내고 싶은 쪽을 누릅니다. 정확히 맞추면 강서브가 됩니다.</dd>
     <dt>방향</dt><dd>공을 몸 오른쪽에 맞히면 오른쪽으로, 왼쪽이면 왼쪽으로 갑니다.</dd>
-    <dt>강타</dt><dd>먼저 가서 멈춰 서서 칩니다.</dd>
+    <dt>퍼펙트</dt><dd>공이 올 곳에 먼저 가서 멈춰 서고, 몸 옆에서 맞히면 퍼펙트. 더 빠르고 깊게 갑니다. 뛰면서 겨우 닿으면 공이 밀려 약해집니다.</dd>
+    <dt>집중</dt><dd>공을 칠수록 오른쪽 아래 집중 단추가 찹니다. 가득 찼을 때 누르면 다음 공이 불꽃 샷이 됩니다. 밀린 자세로 치면 네트에 걸립니다.</dd>
     <dt>드롭·로브</dt><dd>앞으로 뛰면서 치면 드롭, 뒤로 물러나면서 치면 로브입니다.</dd>
     <dt>방</dt><dd>방을 만들어 기다리거나, 방 목록에서 골라 들어갑니다. 경기 중인 방은 관전할 수 있습니다.</dd>
     <dt>전적</dt><dd>랭킹이나 접속자 명단에서 사람을 누르면 그 사람이 누구와 붙어 어떻게 됐는지 나옵니다.</dd>
@@ -494,15 +495,18 @@ function newPoint(first){ // 첫 점은 제자리에 세우고, 그다음부터�
   place(M.p[M.srv],rx*1.3,s*12.4,first===true);place(M.p[1-M.srv],-rx*3,-s*12.9,first===true);
 }
 const ringR=()=>3.4-2.9*(((perf()-M.sv0)*.62)%1);
-function serveTap(i){
+function serveTap(i,ax){ // ax: 누른 곳의 코트 가로 위치. 그쪽으로 서브가 간다
   if(!M||M.ended||M.st!=='serve'||M.walk||i!==M.srv||!M.p[i].loc||M.p[i].ai!=null||perf()-M.sv0<.45)return false;
-  doServe(i,Math.abs(ringR()-1.1));return true;
+  doServe(i,Math.abs(ringR()-1.1),ax);return true;
 }
-function doServe(i,e){
+function doServe(i,e,ax){
   const p=M.p[i],s=sgn(i),y0=p.y-s*.3;
   if(e>(M.second?.95:.62)){const long=Math.random()<.5;
     return author(mkShot(i,p.x,y0,2.7,M.box*rnd(1.2,3),-s*(long?rnd(7.4,8.6):rnd(4,5)),17,{sv:1,box:M.box,flt:1,net:long?0:1,w:WIND}))}
-  const ace=e<.17,x=M.box*(ace?(Math.random()<.5?rnd(3.3,3.85):rnd(.35,.8)):rnd(1.1,3)),y=-s*(ace?rnd(5.2,6.1):rnd(4,5.6));
+  const ace=e<.17,y=-s*(ace?rnd(5.2,6.1):rnd(4,5.6));let x=M.box*(ace?(Math.random()<.5?rnd(3.3,3.85):rnd(.35,.8)):rnd(1.1,3));
+  if(ax!=null&&isFinite(ax)){ // 조준한 서브: 타이밍이 어긋날수록 흩어지고, 옆줄 밖으로 나가면 폴트
+    const m=clamp(M.box*ax,.35,3.85)+rnd(-1,1)*(.2+e*1.7);x=M.box*Math.max(.15,m);
+    if(m>4.05)return author(mkShot(i,p.x,y0,2.7,x,y,17,{sv:1,box:M.box,flt:1,net:0,w:WIND}))}
   author(mkShot(i,p.x,y0,2.7,x,y,(ace?24.5:M.second?14.5:17)*(.5+.5*p.st.pow),{sv:1,box:M.box,kd:ace?'강서브':'',w:WIND}));
 }
 function author(ev){ev.n=M.n+1;ev.t=r3(td()+(ev.w||0));apply(ev);if(M.net)netEvent(ev)}
@@ -513,14 +517,14 @@ function apply(ev){
   if(ev.sv&&M.st!=='serve'){if(M.st==='fault'||M.st==='fmsg')M.second=true;newPoint()}
   const p=M.p[ev.by],lead=Math.max(0,ev.t-td())/M.sp;
   Object.assign(p,{sw:-lead,oh:!!ev.sv||ev.kd==='스매시',kd:ev.kd||'',hx:ev.o[0]-p.x,hy:ev.o[1]-p.y,hz:ev.o[2]});p.side=p.hx>=0?1:-1;
-  Object.assign(M,{shot:ev,pb:0,pd:9,rally:ev.sv?1:M.rally+1,st:ev.flt?'fault':'fly',msg:null,kind:ev.kd||'',kt:perf()+lead,due:true,walk:false,netHit:false});
+  Object.assign(M,{shot:ev,pb:0,pd:9,rally:ev.sv?1:M.rally+1,st:ev.flt?'fault':'fly',msg:null,kind:ev.kd||(ev.q===0&&p.loc&&p.ai==null?'밀림':''),kt:perf()+lead,due:true,walk:false,netHit:false});
   M.stat.long=Math.max(M.stat.long,M.rally);
   if(!lead)contact();
   plan(1-ev.by);recover(ev.by);
 }
 function contact(){ // 라켓에 공이 맞는 순간
   const sh=M.shot,pw=clamp((Math.hypot(sh.l[0]-sh.o[0],sh.l[1]-sh.o[1])/sh.T-9)/15,0,1);M.due=false;
-  sfx('hit',pw);fxAdd({k:'h',x:sh.o[0],y:sh.o[1],z:sh.o[2],pw,kd:sh.kd||''});
+  sfx('hit',pw,sh);fxAdd({k:'h',x:sh.o[0],y:sh.o[1],z:sh.o[2],pw,kd:sh.kd||'',q:sh.q|0});
 }
 function say(a,b,dur,then){M.msg={a,b,at:perf(),end:perf()+dur,then}}
 function point(w,why){
@@ -540,20 +544,33 @@ function point(w,why){
 function finish(w,how){if(M.ended)return;Object.assign(M,{ended:true,winner:w,lastW:w,how:how||'',st:'end',msg:null});M.onEnd&&M.onEnd(w,M)}
 
 function hit(i,B){
-  const p=M.p[i],s=sgn(i),mv=clamp(Math.hypot(p.vx,p.vy)/6.8,0,1),aim=clamp((B.x-p.x)/p.st.reach,-1,1),
+  const p=M.p[i],s=sgn(i),mv=clamp(Math.hypot(p.vx,p.vy)/6.8,0,1),aim=clamp((B.x-p.x)/p.st.reach,-1,1),ab=Math.abs(aim),
     fwd=-s*p.vy,atNet=Math.abs(p.y)<6.2,volley=B.b===0,still=mv<.3,q=1+Math.min(M.rally,24)*.009,er=.25+.75*mv;
-  let tx=aim*(still?4.75:3.5)+rnd(-1,1)*er*.75,d=9.2+rnd(-1,1)*(.7+er*1.2),v=(still?20.5:15.2)*p.st.pow*q,kd='',net=0;
+  // 자세 품질: 미리 가서 멈춰 서고 공을 몸 옆 알맞은 거리에서 맞히면 퍼펙트(2), 뛰면서 겨우 닿으면 밀림(0), 그 사이는 보통(1)
+  let ql=still&&(p.stl||0)>=.18&&ab>.25&&ab<.93?2:mv>.75||ab>.97?0:1;
+  if(p.ai!=null&&ql===2&&Math.random()>[.3,.55,.8][p.ai])ql=1;
+  let tx=aim*(still?4.75:3.5)+rnd(-1,1)*er*.75,d=9.2+rnd(-1,1)*(.7+er*1.2),v=(still?20.5:15.2)*p.st.pow*q,kd='',net=0,base=false;
   if(B.z>2.5){d=rnd(6.5,9.5);v=23*p.st.pow;tx=aim*4.2+rnd(-1,1)*.5;kd='스매시'}
   else if(fwd>3.4&&!atNet&&!volley){d=rnd(2.4,3.7);v=10.5;kd='드롭'}
   else if(fwd<-2.4){d=rnd(8.6,10.9);v=10.2;kd='로브'}
-  else if(atNet){d=rnd(6.2,9);v=(volley?17.5:15.5)*p.st.vol*(still?1:.88);tx*=1.05;kd=volley?'발리':''}
-  else if(still&&Math.abs(aim)<.95&&v>22)kd='강타';
+  else if(atNet){d=rnd(6.2,9);v=(volley?17.5:15.5)*p.st.vol*(still?1:.88);tx*=1.05;kd=volley?'발리':'';base=true}
+  else{base=true;if(still&&ab<.95&&v>22)kd='강타'}
+  if(base){
+    if(ql===2){v*=1.09;tx=aim*4.95+rnd(-1,1)*.3;if(!atNet){d=rnd(9.9,10.9);kd='퍼펙트'}}
+    else if(ql===0){v*=.86;tx+=rnd(-1,1)*.5;if(!atNet)d=rnd(6.9,8.5)}
+  }else if(ql===2)ql=1;
+  // 집중: 스트로크를 칠수록 차고, 가득 찼을 때 켜 두면 다음 스트로크가 불꽃 샷이 된다. 밀린 자세로 치면 네트에 걸린다
+  if(base&&p.arm&&(p.fg||0)>=1){p.arm=false;p.fg=0;kd='불꽃 샷';if(ql===0)net=1;else{v=27.5*p.st.pow;d=rnd(10,11);tx=aim*5+rnd(-1,1)*.25}ql=3}
+  else{p.fg=Math.min(1,(p.fg||0)+(kd==='스매시'?.08:ql===2?.12:ql===1?.05:.02)); // 보통 스무 번, 퍼펙트면 여덟 번쯤 치면 가득 찬다
+    if(p.ai!=null&&p.fg>=1&&!p.arm&&Math.random()<[.4,.7,.9][p.ai])p.arm=true}
   if(p.ai!=null){tx=clamp(tx,-3.7,3.7); // 컴퓨터는 일부러 실수를 섞는다
     const pe=LV[p.ai].ue*(1+M.rally*.08)*(.6+.8*mv),r=Math.random();
     if(r<pe*.45)net=1;else if(r<pe){if(Math.random()<.5)d=rnd(12.3,13.5);else tx=(tx<0?-1:1)*rnd(4.5,5.3)}
-  }else if(mv>.75&&Math.abs(aim)>.6&&Math.random()<.16)net=1;
-  author(mkShot(i,B.x,B.y,clamp(B.z,.5,2.4),clamp(tx,-5.3,5.3),-s*d,v,{kd,net}));
+  }else if(mv>.75&&ab>.6&&Math.random()<.16)net=1;
+  author(mkShot(i,B.x,B.y,clamp(B.z,.5,2.4),clamp(tx,-5.3,5.3),-s*d,v,{kd,net,q:ql}));
 }
+/* 집중을 켠다(사람 선수). 가득 찼을 때만 */
+function fireArm(i){const p=M&&M.p[i];if(!p||M.ended||!p.loc||p.ai!=null||(p.fg||0)<1||p.arm)return false;p.arm=true;sfx('arm');return true}
 /* 컴퓨터 선수 */
 function plan(i){
   const p=M.p[i];if(p.ai==null||!p.loc)return;const L=LV[p.ai],s=sgn(i),sh=M.shot;
@@ -580,6 +597,7 @@ function move(p,i,ds,dt){
   if(M.st==='serve'&&!srv)p.ty=s*Math.max(8,s*p.ty);
   const dd=jog?dt:ds,dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy),mx=7*p.st.spd*(p.ai==null?1:LV[p.ai].spd)*(jog?1.15:1),v=Math.min(mx,d*9),a=Math.min(1,dd*14);
   p.vx+=((d?dx/d*v:0)-p.vx)*a;p.vy+=((d?dy/d*v:0)-p.vy)*a;p.x+=p.vx*dd;p.y+=p.vy*dd;p.run+=Math.hypot(p.vx,p.vy)*dd;
+  p.stl=Math.hypot(p.vx,p.vy)<2?(p.stl||0)+dd:0; // 멈춰 선 지 얼마나 됐나(자세 품질에 쓴다)
 }
 function tick(dt){
   const ds=dt*M.sp;
@@ -596,7 +614,7 @@ function tick(dt){
   if(M.st!=='fly'&&M.st!=='fault'){if(M.shot)M.ball=ballAt(M.shot,Math.max(0,td()-M.shot.t));return}
   const sh=M.shot;if(M.due&&td()>=sh.t)contact();
   const e=Math.max(0,td()-sh.t),B=M.ball=ballAt(sh,e);
-  if(B.b>M.pb){if(M.pb===0){fxAdd({k:'b',x:sh.l[0],y:sh.l[1],s:1});sfx('bounce')}else fxAdd({k:'b',x:B.x,y:B.y,s:.6});M.pb=B.b}
+  if(B.b>M.pb){if(M.pb===0){fxAdd({k:'b',x:sh.l[0],y:sh.l[1],s:1});sfx('bounce',clamp((Math.hypot(sh.l[0]-sh.o[0],sh.l[1]-sh.o[1])/sh.T-9)/15,0,1),sh)}else fxAdd({k:'b',x:B.x,y:B.y,s:.6});M.pb=B.b}
   if(B.net!=null&&!M.netHit){M.netHit=true;sfx('net');fxAdd({k:'n',x:B.x,z:B.z})}
   if(M.st==='fault'){
     if(e>1){if(!M.second){M.second=true;M.st='fmsg';sfx('bad');say('폴트','세컨드 서브',1.2,newPoint)}
@@ -856,7 +874,10 @@ function scene(c,V,t){
   if(B){const g=P(B.x,B.y,0),r=ballR(g[2]);bp=P(B.x,B.y,B.z);c.fillStyle=`rgba(45,12,2,${clamp(.42-B.z*.045,.16,.42)})`;c.beginPath();c.ellipse(g[0]+r*.2,g[1]+r*.1,r*1.15,r*.5,0,0,TAU);c.fill()}
   for(const i of[0,1])items.push({y:V.F*M.p[i].y,f(){
     const p=M.p[i],q=P(p.x,p.y,0),u=q[2]*CS,S=poseOf(V,i,q,u,t);if(bp)S.gaze=clamp((bp[0]-q[0])/(u*4),-1,1);
-    const hand=drawChar(c,q[0],q[1],u,M.looks[i],S);
+    const tk='tr'+V.i,tr=p[tk]||(p[tk]=[]),swing=p.sw>-.16&&p.sw<.3&&!M.paused;
+    while(tr.length&&(t-tr[0][2]>.16||!swing))tr.shift();
+    if(tr.length>1){c.lineCap='round';c.lineJoin='round';for(let j=1;j<tr.length;j++){const a=j/tr.length;c.strokeStyle=`rgba(255,255,255,${a*.5})`;c.lineWidth=u*(.08+.2*a);c.beginPath();c.moveTo(tr[j-1][0],tr[j-1][1]);c.lineTo(tr[j][0],tr[j][1]);c.stroke()}}
+    const hand=drawChar(c,q[0],q[1],u,M.looks[i],S);if(swing)tr.push([hand[2],hand[3],t]);
     if(hold!==i)return;
     const r=ballR(q[2]),rk='rel'+V.i;let bx=hand[0],by=hand[1]-u*.14;
     if(toss>.3){const o=P(sh.o[0],sh.o[1],sh.o[2]),z=(toss-.3)/.7,a=p[rk]||[bx,by];bx=lerp(a[0],o[0],z);by=lerp(a[1],o[1],z)-Math.sin(Math.PI*z)*u*.42}else p[rk]=[bx,by]; // 토스: 손을 떠나 타점 위로 올랐다 내려온다
@@ -874,7 +895,11 @@ function scene(c,V,t){
   items.push({y:0,f(){c.drawImage(V.net.cv,V.net.x,V.net.y,V.net.w,V.net.h)}});
   if(B)items.push({y:V.F*B.y,f(){
     const r=ballR(bp[2]),tr=M.rt;
-    for(let j=0;j<tr.length;j++){const q=P(tr[j][0],tr[j][1],tr[j][2]),a=(j+1)/(tr.length+1);c.fillStyle=`rgba(236,250,90,${a*.34})`;c.beginPath();c.arc(q[0],q[1],r*(.35+.6*a),0,TAU);c.fill()}
+    const fire=M.shot&&M.shot.q===3&&!M.shot.net;
+    for(let j=0;j<tr.length;j++){const q=P(tr[j][0],tr[j][1],tr[j][2]),a=(j+1)/(tr.length+1);
+      if(fire){c.fillStyle=`rgba(255,${Math.round(120+110*a)},40,${a*.6})`;c.beginPath();c.arc(q[0],q[1],r*(.7+1.1*a),0,TAU);c.fill()}
+      else{c.fillStyle=`rgba(236,250,90,${a*.34})`;c.beginPath();c.arc(q[0],q[1],r*(.35+.6*a),0,TAU);c.fill()}}
+    if(fire){c.fillStyle='rgba(255,240,150,.55)';c.beginPath();c.arc(bp[0],bp[1],r*1.6,0,TAU);c.fill()}
     drawBall(c,bp[0],bp[1],r,t*10)}});
   items.sort((a,b)=>a.y-b.y);for(const it of items)it.f();
   // 흙먼지, 타구 섬광
@@ -882,10 +907,23 @@ function scene(c,V,t){
     if(f.k==='b'&&a<.55){const z=a/.55;for(let j=0;j<7;j++){const an=j*.9+f.x,q=P(f.x+Math.cos(an)*z*.75*f.s,f.y+Math.sin(an)*z*.4*f.s,(.08+z*.3*(1+j%3*.5))*f.s);
       c.fillStyle=`rgba(246,214,184,${.6*(1-z)})`;c.beginPath();c.arc(q[0],q[1],q[2]*(.09+.2*z)*f.s,0,TAU);c.fill()}}
     else if(f.k==='h'&&a<.16){const z=a/.16,q=P(f.x,f.y,f.z),r=q[2]*(.22+.6*z)*(1+f.pw*.8);c.lineWidth=Math.max(1,3*(1-z));c.strokeStyle=`rgba(255,255,255,${1-z})`;c.beginPath();c.arc(q[0],q[1],r,0,TAU);c.stroke();
+      if(f.q>=2){const col=f.q===3?'255,150,40':'223,240,42',n=f.q===3?12:8,r1=r*(f.q===3?1.5:1.15),r2=r1+q[2]*(.25+.5*z)*(f.q===3?1.5:1);c.strokeStyle=`rgba(${col},${1-z})`;c.lineWidth=Math.max(1.5,q[2]*.07*(1-z));c.lineCap='round';c.beginPath();for(let k=0;k<n;k++){const an=k/n*TAU+.3;c.moveTo(q[0]+Math.cos(an)*r1,q[1]+Math.sin(an)*r1);c.lineTo(q[0]+Math.cos(an)*r2,q[1]+Math.sin(an)*r2)}c.stroke()}
       if(f.pw>.55)for(let j=0;j<6;j++){const an=j*TAU/6+.3;c.beginPath();c.moveTo(q[0]+Math.cos(an)*r*1.15,q[1]+Math.sin(an)*r*1.15);c.lineTo(q[0]+Math.cos(an)*r*1.7,q[1]+Math.sin(an)*r*1.7);c.stroke()}}
     else if(f.k==='n'&&a<.3){const z=a/.3,q=V.cam.P(V.F*f.x,0,f.z);c.fillStyle=`rgba(255,255,255,${.7*(1-z)})`;c.beginPath();c.arc(q[0],q[1],q[2]*(.15+.35*z),0,TAU);c.fill()}}
 }
+// 집중 단추: 화면 오른쪽 아래. 스트로크를 칠수록 테두리가 차고, 가득 차면 눌러서 다음 공을 불꽃 샷으로 친다
+const fireBtn=V=>({x:V.vw-44,y:V.vh-(VIEWS.length>1?58:112),r:31});
+function fireDraw(c,V,t){
+  const p=M.p[V.i];if(!p.loc||p.ai!=null||M.mode==='watch'||M.st==='pre'||M.st==='end')return;
+  const b=fireBtn(V),g=clamp(p.fg||0,0,1),full=g>=1,pul=full&&!p.arm?(.5+.5*Math.sin(t*7))*4:0;
+  c.beginPath();c.arc(b.x,b.y,b.r+pul,0,TAU);c.fillStyle=p.arm?'#ff8a2a':full?LIME:'rgba(43,22,17,.78)';c.fill();
+  c.lineWidth=5;c.lineCap='butt';c.strokeStyle=full||p.arm?'rgba(43,22,17,.25)':'rgba(255,255,255,.22)';c.beginPath();c.arc(b.x,b.y,b.r-6,0,TAU);c.stroke();
+  if(!full&&!p.arm&&g>0){c.strokeStyle=LIME;c.beginPath();c.arc(b.x,b.y,b.r-6,-Math.PI/2,-Math.PI/2+TAU*g);c.stroke()}
+  c.font=`${p.arm?16:17}px ${DH}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=full||p.arm?INK:'#fff';c.fillText(p.arm?'준비!':'집중',b.x,b.y+1);
+  if(full&&!p.arm)pillText(c,'눌러서 불꽃 샷',b.x-46,b.y-b.r-16,13,'rgba(43,22,17,.88)','#fff');
+}
 function hudDraw(c,V,t){
+  fireDraw(c,V,t);
   const vw=V.vw,vh=V.vh,me=V.i,op=1-me,N=M.net,tb=M.len==='tb',st=M.st,duel=M.mode==='duel',watch=M.mode==='watch';
   // 점수판
   const rh=30,bw=34,W=Math.min(vw-100,tb?200:238),x=8,y=8,pt=i=>tb?M.pts[i]:(['0','15','30','40'][M.pts[i]]||'40');
@@ -925,7 +963,7 @@ function hudDraw(c,V,t){
     c.globalAlpha=1-z*z;pillText(c,M.kind,clamp(q[0],50,vw-50),Math.max(60,q[1]-u*(2.55+z*.4)),clamp(u*.36,13,22),i===me?LIME:'#fff',INK);c.globalAlpha=1}
   // 서브 안내
   if(st==='serve'&&!M.msg){const p=M.p[M.srv],mine=M.srv===me&&p.loc&&p.ai==null;
-    if(mine&&!M.walk)pillText(c,M.second?'세컨드 서브 · 원이 겹칠 때 누르세요':'흰 원이 노란 원에 겹칠 때 누르세요',cx,vh-sm*1.5,sm,'rgba(43,22,17,.88)','#fff');
+    if(mine&&!M.walk)pillText(c,M.second?'세컨드 서브 · 원이 겹칠 때 보낼 쪽을 누르세요':'원이 겹칠 때, 보낼 쪽을 누르세요',cx,vh-sm*1.5,sm,'rgba(43,22,17,.88)','#fff');
     else if((M.srv!==me||watch)&&!duel)pillText(c,`${M.names[M.srv]} 서브`,cx,vh-sm*1.5,sm,'rgba(43,22,17,.8)','#fff')}
   if(N&&N.lag&&st!=='pre'&&M.over==null)pillText(c,'상대 응답을 기다리는 중',cx,vh*.2,sm,'rgba(43,22,17,.88)','#fff');
   if(N&&N.best){c.font="12px 'Noto Sans KR',sans-serif";c.textAlign='right';c.textBaseline='alphabetic';c.fillStyle='rgba(255,255,255,.75)';c.fillText(`지연 ${N.best.rtt<1?(Math.round(N.best.rtt*500)/1000).toFixed(2):'1+'}초`,vw-8,vh-6)}
@@ -944,7 +982,7 @@ function draw(){
   let shake=0;
   for(const f of M.fx){
     if(f.k==='b'&&!f.m){f.m=true;for(const V of VIEWS){const q=V.P(f.x,f.y,0),k=q[2]*f.s,g=V.bc;g.fillStyle='rgba(118,44,14,.2)';g.beginPath();g.ellipse(q[0],q[1]+k*.03,k*.24,k*.1,0,0,TAU);g.fill();g.fillStyle='rgba(255,230,206,.55)';g.beginPath();g.ellipse(q[0],q[1],k*.19,k*.075,0,0,TAU);g.fill()}}
-    if(f.k==='h'&&f.pw>.6&&t-f.at<.14)shake=Math.max(shake,(1-(t-f.at)/.14)*4*f.pw)}
+    if(f.k==='h'&&(f.pw>.6||f.q===3)&&t-f.at<.16)shake=Math.max(shake,(1-(t-f.at)/.16)*(f.q===3?8:4*f.pw))}
   c.setTransform(DPR,0,0,DPR,0,0);
   for(const V of VIEWS){
     c.save();if(V.rot){c.translate(V.x0+V.vw,V.y0+V.vh);c.rotate(Math.PI)}else c.translate(V.x0,V.y0);
@@ -1025,7 +1063,8 @@ function drawHead(c,L,S,ol){
     c.beginPath();c.ellipse(0,hy+.22,.1,.1,0,0,Math.PI);c.closePath();fl('#a5372f');ln(.03,D);c.beginPath();c.ellipse(0,hy+.29,.055,.03,0,0,TAU);fl('#ff8f8f')}
   else if(f==='sad'){for(const a of[-1,1]){c.beginPath();c.arc(a*ex,ey-.02,.075,Math.PI*.15,Math.PI*.85);ln(.05,D);c.beginPath();c.moveTo(a*.1,ey-.17);c.lineTo(a*.27,ey-.11);ln(.04,D)}
     c.beginPath();c.arc(0,hy+.35,.07,Math.PI*1.2,Math.PI*1.8);ln(.04,D)}
-  else{for(const a of[-1,1]){c.beginPath();c.ellipse(a*ex+g,ey,.078,.112,0,0,TAU);fl(D);
+  else{for(const a of[-1,1]){if(S.blink){c.beginPath();c.moveTo(a*ex+g-.075,ey+.03);c.lineTo(a*ex+g+.075,ey+.03);ln(.05,D);continue} // 눈 깜빡임
+      c.beginPath();c.ellipse(a*ex+g,ey,.078,.112,0,0,TAU);fl(D);
       c.beginPath();c.arc(a*ex+g-.026,ey-.042,.034,0,TAU);fl('#fff');c.beginPath();c.arc(a*ex+g+.03,ey+.05,.017,0,TAU);fl('#fff')}
     if(f==='focus'){for(const a of[-1,1]){c.beginPath();c.moveTo(a*.09,ey-.13);c.lineTo(a*.27,ey-.2);ln(.045,D)}c.beginPath();c.arc(0,hy+.24,.055,Math.PI*.2,Math.PI*.8);ln(.04,D)}
     else{for(const a of[-1,1]){c.beginPath();c.arc(a*ex,ey-.1,.11,Math.PI*1.3,Math.PI*1.7);ln(.035,D)}c.beginPath();c.arc(0,hy+.23,.065,Math.PI*.12,Math.PI*.88);ln(.04,D)}}
@@ -1073,7 +1112,8 @@ function drawChar(c,X,Y,u,L,S){
   c.save();c.translate(tw*.04,0);drawHead(c,L,S,ol);c.restore();
   if(!under)rack();
   c.restore();c.restore();
-  return[X+(lx+kg[2])*u,Y-jy+(cr+kg[3])*u];
+  const ra=K.a*Math.PI/180,rl=.54*(K.rl||1);
+  return[X+(lx+kg[2])*u,Y-jy+(cr+kg[3])*u,X+(lx+kh[2]+Math.cos(ra)*rl)*u,Y-jy+(cr+kh[3]-Math.sin(ra)*rl)*u];
 }
 function faceCv(name,lk,size){
   const cv=document.createElement('canvas'),d=Math.min(devicePixelRatio||1,2),c=cv.getContext('2d'),u=size/1.16;
@@ -1141,6 +1181,7 @@ function poseOf(V,i,q,u,t){
     const o=M.p[1-i].sw;if(o>=0&&o<.2)K.j+=Math.sin(o/.2*Math.PI)*.06; // 상대가 칠 때 스플릿 스텝
     S.bob=Math.abs(Math.sin(t*7+i*2))*.02;S.face='focus'}
   else S.bob=Math.sin(t*2.2+i)*.012;
+  S.blink=(t*1000+i*1700)%3700<130;if(!S.bob&&S.ra<.1)S.bob=Math.sin(t*2.3+i*2)*.009; // 가만히 있을 때 숨쉬듯 살짝 움직인다
   return Object.assign(S,{K,tw:K.tw,c:K.c,j:K.j,lx:K.lx,fs:K.fs,str:K.str});
 }
 
@@ -1181,11 +1222,23 @@ function noise(d,freq,q,v,type){const a=actx();if(!a)return;try{
   if(!nbuf){nbuf=a.createBuffer(1,Math.floor(a.sampleRate*.6),a.sampleRate);const ch=nbuf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1}
   const s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime;s.buffer=nbuf;fl.type=type||'bandpass';fl.frequency.value=freq;fl.Q.value=q;
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl).connect(g).connect(a.destination);s.start(t,Math.random()*.4,d+.03)}catch(e){}}
-function sfx(k,p){
-  if(A.mute)return;
-  if(k==='hit'){p=p||0;noise(.012,2600+1000*p,.7,.13+.1*p,'highpass');snd(880+300*p,.085,'triangle',.34+.14*p,470+60*p);snd(1800+500*p,.11,'sine',.07+.04*p,1500+400*p);snd(240,.04,'sine',.08,150)} // 딱 하는 첫소리 + 속 빈 공의 퐁 + 줄 울림
-  else if(k==='bounce'){noise(.03,1400,.9,.22);snd(520,.06,'sine',.26,280)}
+function sfx(k,p,sh){ // sh: 그 소리를 낸 샷. 종류(kd)와 자세 품질(q)에 따라 소리가 달라진다
+  if(A.mute)return;p=p||0;const kd=sh&&sh.kd||'',q=sh&&sh.q!=null?sh.q:1,
+    click=(f,v,d)=>noise(d||.012,f,.7,v,'highpass'),body=(a,b,d,v,tp)=>snd(a,d,tp||'triangle',v,b);
+  if(k==='hit'){
+    if(q===3){click(3400,.2,.02);body(1250,520,.1,.4);snd(260,.09,'sine',.16,110);snd(420,.24,'sawtooth',.05,1500);noise(.2,2400,.9,.09)} // 불꽃 샷: 팡 하고 치솟는 소리
+    else if(kd==='스매시'||kd==='강서브'){click(3600,.22,.018);body(1150,430,.1,.42);snd(200,.08,'sine',.18,90)} // 내리꽂는 소리
+    else if(kd==='드롭'){noise(.06,1900,1.2,.15);body(760,560,.05,.2,'sine')}        // 스윽 깎는 소리
+    else if(kd==='로브'){click(2400,.05);body(560,330,.12,.32,'sine')}                 // 통 하고 띄우는 소리
+    else if(kd==='발리'){click(3000,.14,.008);body(1250,900,.04,.34)}                  // 짧게 탁
+    else if(q===0){noise(.05,520,.8,.2,'lowpass');body(430,300,.07,.3,'sine')}         // 밀려서 둔한 소리
+    else if(q===2||kd==='강타'){click(3300,.2,.014);body(1080+260*p,500,.09,.4);snd(1900+500*p,.11,'sine',.08,1600);snd(220,.06,'sine',.14,120)} // 제대로 맞은 팡
+    else{click(2600+1000*p,.13+.1*p);body(880+300*p,470+60*p,.085,.34+.14*p);snd(1800+500*p,.11,'sine',.07+.04*p,1500+400*p);snd(240,.04,'sine',.08,150)} // 보통: 퐁
+  }
+  else if(k==='bounce'){const soft=kd==='드롭'||kd==='로브'; // 빠른 공일수록 크고 또렷하게, 드롭·로브는 부드럽게
+    noise(.03,1100+700*p,.9,soft?.1:.14+.16*p);snd(soft?380:440+220*p,soft?.07:.06,'sine',soft?.16:.2+.14*p,soft?220:260)}
   else if(k==='net'){noise(.12,620,.8,.3);snd(300,.07,'sine',.1,170)}
+  else if(k==='arm'){snd(660,.09,'sine',.16,990);snd(990,.16,'sine',.1,1320)}
   else if(k==='good')[660,880,1320].forEach((f,i)=>setTimeout(()=>snd(f,.16,'triangle',.2),i*90));
   else if(k==='bad')snd(300,.24,'triangle',.18,170);
   else if(k==='clap')for(let i=0;i<16;i++)setTimeout(()=>noise(.035,1500+Math.random()*1500,2.2,.1+Math.random()*.08),Math.random()*900);
@@ -1195,9 +1248,25 @@ function toast(s,ms=2800){const t=$('toast');t.textContent=s;t.hidden=false;clea
 function modal(id){A.modal=id;for(const m of['namebox','ask','opt','pause','res','adm','rec','room'])$(m).hidden=m!==id;$('veil').hidden=!id}
 function view(v){A.view=v;$('lobby').hidden=$('hero').hidden=v!=='lobby';$('rally').hidden=$('bar').hidden=v!=='court'}
 
+/* 같은 이름은 한 사람으로 본다. 화면(탭·기기)을 여러 개 열면 줄이 그만큼 올라오므로 이름마다 하나만 고른다:
+   경기 중 > 방 > 관전 > 대기실 > 자리 비움 순, 같으면 최근에 손댄 화면, 그래도 같으면 나중에 연 화면 */
+const PRI={play:4,seek:3,watch:2,idle:1,away:0},pri=p=>PRI[p.s.st]||0,newer=(p,o)=>pri(p)-pri(o)||(+p.s.a||0)-(+o.s.a||0)||(p.id>o.id?1:-1);
+function canon(){const m=new Map();for(const p of A.peers){if(!p.s||!p.s.nm)continue;const k=key(p.s.nm),o=m.get(k);if(!o||newer(p,o)>0)m.set(k,p)}return m}
+const myK=()=>A.name?key(A.name):'',isMe=p=>!!A.name&&!!p&&!!p.s&&!!p.s.nm&&key(p.s.nm)===myK(); // 내 이름으로 열린 화면(이 화면 포함)
+function people(){const m=canon(),k=myK(),me=A.peers.find(p=>p.id===Net.id&&p.s&&p.s.nm);if(k){if(me)m.set(k,me);else m.delete(k)}return[...m.values()]}
+const watchN=mid=>new Set(A.peers.filter(q=>q.s&&q.s.st==='watch'&&q.s.wm===mid&&q.s.nm).map(q=>key(q.s.nm))).size;
+/* 손을 안 댄 지 오래된 화면은 '자리 비움'으로 돌린다. 켜 둔 채 잊은 화면이 대기실에 사람처럼 남지 않게 */
+const IDLE_MS=(+QS.get('idle')||300)*1000;let actAt=Date.now(),actSent=0;
+function touched(){const t=Date.now(),was=A.dorm;actAt=t;A.dorm=false;
+  if(was||t-actSent>60000){actSent=t;A.a=Net.now();if(was)pushLobby();else Net.lobbySet({a:A.a})}}
+addEventListener('pointerdown',touched,true);addEventListener('keydown',touched,true);
+setInterval(()=>{const q=Date.now()-actAt;
+  if(A.st==='idle'&&!A.dorm&&q>IDLE_MS){A.dorm=true;pushLobby();if(A.view==='lobby')drawWho()}
+  else if(A.st==='seek'&&A.game==='warm'&&q>IDLE_MS*2){toLobby();toast('오래 기다려서 방을 닫았습니다')}},Math.min(5000,IDLE_MS/2));
+
 /* 대기실 */
 function pushLobby(){
-  Net.lobbySet({nm:A.name||null,r:rateOf(A.name),sy:A.sty,lk:A.lk,st:A.st,vs:A.vs,ans:A.ans,sc:A.st==='play'?A.sc||null:null,
+  Net.lobbySet({nm:A.name||null,r:rateOf(A.name),sy:A.sty,lk:A.lk,st:A.st==='idle'&&(A.dorm||document.hidden)?'away':A.st,a:A.a||null,vs:A.vs,ans:A.ans,sc:A.st==='play'?A.sc||null:null,
     rm:A.st==='seek'&&A.room?{t:A.room.t||null,q:A.room.q?1:null}:null,mid:A.st==='play'?A.mid||null:null,op:A.st==='play'&&A.opp?A.opp.id:null,wm:A.st==='watch'?A.wj||null:null,
     inv:A.inv?{to:A.inv.to,mid:A.inv.mid,c:A.inv.c,rs:A.inv.rs,cu:A.inv.cu||null}:null});
 }
@@ -1210,7 +1279,7 @@ function drawMe(){
     b.setAttribute('aria-pressed',A.sty===k);b.onclick=()=>{A.sty=k;ls.set('sty',k);drawMe();pushLobby()};return b}));
 }
 function drawConn(){
-  const n=A.peers.filter(p=>p.s&&p.s.nm).length;
+  const n=people().length;
   $('conn').textContent=online()?`지금 ${Math.max(1,n)}명 접속`:Net.why==='denied'?'서버 규칙이 접속을 막고 있습니다':Net.why==='room'?'이 화면에서는 온라인 대전을 쓸 수 없습니다':
     Net.why==='load'||!Net.kind?'오프라인 · 연습과 한 폰 대결만 됩니다':'접속하는 중';
   $('enter').disabled=!online();
@@ -1218,12 +1287,12 @@ function drawConn(){
 const ST={seek:'방에서 기다리는 중',idle:'대기실',away:'자리 비움',watch:'관전 중'};
 function drawWho(){
   drawConn();const me=Net.id,ord=p=>p.id===me?0:p.s.st==='seek'?1:p.s.st==='play'?3:2;
-  const l=A.peers.filter(p=>p.s&&p.s.nm).sort((a,b)=>ord(a)-ord(b)||String(a.s.nm).localeCompare(String(b.s.nm)));
+  const l=people().sort((a,b)=>ord(a)-ord(b)||String(a.s.nm).localeCompare(String(b.s.nm)));
   $('cnt').textContent=l.length||'';
   if(!online())return $('who').replaceChildren(el('li','empty',Net.kind&&!Net.why?'접속자 명단을 불러오는 중입니다.':Net.why==='denied'?'Firebase 규칙에 youngnam-open 읽기·쓰기 허용이 없어 온라인 대전이 막혀 있습니다. 연습과 한 폰 대결은 됩니다.':'온라인에 연결되지 않아 접속자 명단을 볼 수 없습니다.'));
   $('who').replaceChildren(...l.map(p=>{
     const li=el('li',p.s.st==='seek'?'seek':''),d=el('div'),mine=p.id===me;
-    const nw=p.s.st==='play'&&p.s.mid?A.peers.filter(q=>q.s&&q.s.st==='watch'&&q.s.wm===p.s.mid).length:0,wp=p.s.st==='watch'&&p.s.wm?A.peers.find(q=>q.s&&q.s.st==='play'&&q.s.mid===p.s.wm):null;
+    const nw=p.s.st==='play'&&p.s.mid?watchN(p.s.mid):0,wp=p.s.st==='watch'&&p.s.wm?A.peers.find(q=>q.s&&q.s.st==='play'&&q.s.mid===p.s.wm):null;
     d.append(el('b','',String(p.s.nm).slice(0,8)+(mine?' (나)':'')),el('small','',`${fmt(+p.s.r||1000)}점 · `+(p.s.st==='play'?`${String(p.s.vs||'').slice(0,8)} 님과 경기 중`+(p.s.sc?` · ${String(p.s.sc).slice(0,5)}`:'')+(nw?` · 관전 ${nw}명`:''):wp?`${String(wp.s.nm).slice(0,8)} 대 ${String(wp.s.vs||'').slice(0,8)} 관전 중`:ST[p.s.st]||'대기실')));
     li.append(faceCv(String(p.s.nm).slice(0,8),p.s.lk|0,40),d);li.onclick=e=>{if(!e.target.closest('button'))openRec(String(p.s.nm).slice(0,8))};
     if(!mine&&A.name&&p.s.st!=='play'&&!cupPlayed(p.s.nm)){const sk=stakeOf(p.s.nm,+p.s.r||1000);d.lastChild.textContent+=` · 이기면 ${sg(sk[0])}`}
@@ -1270,6 +1339,7 @@ function sayChat(){
 const newMid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function invite(p,c){
   if(!online()||A.st==='play')return;
+  if(isMe(p)){if(c)toast('같은 이름으로 접속한 내 다른 화면입니다');return}
   if(cupPlayed(p.s.nm)){if(c)toast('대회 기간에는 같은 상대와 한 번만 경기합니다');return}
   A.inv={to:p.id,mid:newMid(),c,exp:Date.now()+(c&&p.s.st!=='seek'?20000:6000),rs:[rateOf(A.name),+p.s.r||1000],
     cu:cupOn()?{id:A.cup.id,sc:A.cup.sc,cs:[cupPts(A.name),cupPts(p.s.nm)]}:null};
@@ -1282,7 +1352,7 @@ function accept(p,iv){
 function closeAsk(){if(A.prompt){A.prompt=null;if(A.modal==='ask')modal(A.under||null)}}
 function mm(){
   const me=Net.id;if(!online())return;const now=Date.now(),oth=A.peers.filter(p=>p.id!==me&&p.s&&p.s.nm);
-  for(const p of oth){const iv=p.s.inv;if(!iv||iv.to!==me||A.handled.has(iv.mid)||A.st==='play'||cupPlayed(p.s.nm))continue;
+  for(const p of oth){const iv=p.s.inv;if(!iv||iv.to!==me||A.handled.has(iv.mid)||A.st==='play'||isMe(p)||cupPlayed(p.s.nm))continue;
     if(A.inv&&A.inv.to===p.id){if(me>p.id)accept(p,iv);continue}
     if(A.st==='seek')accept(p,iv);
     else if(iv.c&&!A.prompt&&A.name){A.prompt={id:p.id,mid:iv.mid};A.under=A.modal==='ask'?null:A.modal;
@@ -1295,8 +1365,9 @@ function mm(){
       if(an.ok)startNet(true,t,iv.mid,iv.rs,iv.cu);else{toast(`${String(t.s.nm).slice(0,8)} 님이 다음에 하자고 합니다`);pushLobby();drawWho()}}
     else if(!t||now>A.inv.exp){if(A.inv.c&&A.st!=='seek')toast('응답이 없습니다');A.skip[A.inv.to]=now+5000;A.inv=null;pushLobby();drawWho();drawRooms();if(AUTO!=null&&A.st==='idle')setTimeout(()=>A.st==='idle'&&A.view==='lobby'&&enter(),300)}}
   if(A.st==='seek'&&!A.inv&&A.room&&A.room.q){ // 빠른 대전끼리는 알아서 짝을 짓는다. 이름 붙여 만든 방은 누가 골라 들어올 때까지 기다린다
-    const S=[me,...oth.filter(p=>p.s.st==='seek'&&p.s.rm&&p.s.rm.q&&!p.s.inv&&!(A.skip[p.id]>now)&&!cupPlayed(p.s.nm)).map(p=>p.id)].sort(),k=S.indexOf(me);
-    if(k%2===0&&S[k+1])invite(oth.find(p=>p.id===S[k+1]),0)}
+    const C=canon(),mine=C.get(myK()); // 이름마다 화면 하나만 짝짓기에 나선다. 내 이름의 대표가 다른 화면이면 이 화면은 기다린다
+    if(!mine||mine.id===me){const S=[me,...[...C.values()].filter(p=>p.id!==me&&!isMe(p)&&p.s.st==='seek'&&p.s.rm&&p.s.rm.q&&!p.s.inv&&!(A.skip[p.id]>now)&&!cupPlayed(p.s.nm)).map(p=>p.id)].sort(),k=S.indexOf(me);
+      if(k%2===0&&S[k+1])invite(oth.find(p=>p.id===S[k+1]),0)}}
 }
 
 /* 경기 시작과 끝 */
@@ -1322,7 +1393,7 @@ function startDuel(p2){
   court('','멈춤',A.lk,ls.get('lk2',4));
 }
 /* 방: 만들어 기다리거나, 목록에서 골라 들어간다. 빠른 대전은 열린 방이 있으면 들어가고 없으면 만든다 */
-const openRooms=()=>{const now=Date.now();return A.peers.filter(p=>p.id!==Net.id&&p.s&&p.s.nm&&p.s.st==='seek'&&!p.s.inv&&!(A.skip[p.id]>now)&&!cupPlayed(p.s.nm)).sort((a,b)=>a.id<b.id?-1:1)};
+const openRooms=()=>{const now=Date.now();return[...canon().values()].filter(p=>p.id!==Net.id&&!isMe(p)&&p.s.st==='seek'&&!p.s.inv&&!(A.skip[p.id]>now)&&!cupPlayed(p.s.nm)).sort((a,b)=>a.id<b.id?-1:1)};
 function mkRoom(t,q){
   if(!online())return toast('온라인에 연결되지 않았습니다');if(!A.name)return modal('namebox');
   modal(null);A.room={t:String(t||'').trim().replace(/\s+/g,' ').slice(0,16),q:q?1:0};A.st='seek';pushLobby();startCpu(true);mm();
@@ -1332,14 +1403,14 @@ function enter(){
   const r=openRooms()[0];if(r&&A.st==='idle')invite(r,1);else mkRoom('',1);
 }
 function drawRooms(){
-  const me=Net.id,L=A.peers.filter(p=>p.s&&p.s.nm&&p.id!==me),wait=L.filter(p=>p.s.st==='seek').sort((a,b)=>a.id<b.id?-1:1),
+  const me=Net.id,L=A.peers.filter(p=>p.s&&p.s.nm&&p.id!==me),wait=[...canon().values()].filter(p=>p.id!==me&&!isMe(p)&&p.s.st==='seek').sort((a,b)=>a.id<b.id?-1:1),
     play=L.concat(A.peers.filter(p=>p.id===me&&p.s)).filter(p=>p.s.st==='play'&&p.s.mid&&p.s.op&&p.id<p.s.op&&p.id!==me&&p.s.op!==me);
   if(!online())return $('rooms').replaceChildren(el('li','empty','온라인에 연결되면 방 목록이 보입니다.'));
   $('rooms').replaceChildren(...wait.map(p=>{const li=el('li'),d=el('div'),nm=String(p.s.nm).slice(0,8),t=p.s.rm&&p.s.rm.t?String(p.s.rm.t).slice(0,16):`${nm} 님의 방`,done=cupPlayed(nm),out=A.inv&&A.inv.to===p.id;
       d.append(el('b','',t),el('small','',`${nm} · ${fmt(+p.s.r||1000)}점`+(A.name&&!done?` · 이기면 ${sg(stakeOf(nm,+p.s.r||1000)[0])}`:'')));li.append(faceCv(nm,p.s.lk|0,40),d);
       if(done)li.append(el('span','done','대회 경기\n끝'));else{const b=el('button',out?'off':'',out?'취소':'들어가기');b.onclick=()=>{if(out){A.inv=null;pushLobby();drawRooms();drawWho()}else if(!A.name)modal('namebox');else invite(p,1)};li.append(b)}
       return li}),
-    ...play.map(p=>{const li=el('li'),d=el('div'),nm=String(p.s.nm).slice(0,8),nw=A.peers.filter(q=>q.s&&q.s.st==='watch'&&q.s.wm===p.s.mid).length,b=el('button','off','관전');
+    ...play.map(p=>{const li=el('li'),d=el('div'),nm=String(p.s.nm).slice(0,8),nw=watchN(p.s.mid),b=el('button','off','관전');
       d.append(el('b','',`${nm} 대 ${String(p.s.vs||'').slice(0,8)}`),el('small','','경기 중'+(p.s.sc?` · ${String(p.s.sc).slice(0,5)}`:'')+(nw?` · 관전 ${nw}명`:'')));b.onclick=()=>startWatch(p);li.append(faceCv(nm,p.s.lk|0,40),d,b);return li}));
   if(!wait.length&&!play.length)$('rooms').append(el('li','empty','열린 방이 없습니다. 방을 만들거나 빠른 대전을 눌러 기다려 보세요.'));
 }
@@ -1414,7 +1485,7 @@ function drawAdm(){
   document.querySelectorAll('#ck button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.k===AF.k);b.disabled=lock});
   $('cw').disabled=$('cl').disabled=lock;$('celo').hidden=AF.m!=='elo';$('cfix').hidden=AF.m!=='fix';
   $('cstop').disabled=st!=='on';$('cdel').disabled=st==='none';
-  {const n=Math.max(A.rank.filter(r=>r&&r.n).length,A.peers.filter(p=>p.s&&p.s.nm).length);
+  {const n=Math.max(A.rank.filter(r=>r&&r.n).length,people().length);
     $('chint').textContent=`같은 상대와 한 번뿐이라 ${n>2?n+'명이면 한 사람당 최대 '+(n-1)+'경기':'회원이 N명이면 한 사람당 최대 N−1경기'}입니다. 1~2주가 적당하고, 끝은 저녁 시각이 좋습니다.`}
   $('csave').textContent=st==='none'||st==='done'?'새 대회 만들기':'대회 고치기';
   $('cnote').textContent=st==='none'?'지금은 대회가 없습니다.':st==='before'?`${c.name}: ${fmtD(c.start)}에 시작합니다.`:st==='on'?`${c.name} 진행 중 · ${leftT(c.end-Net.now())} 남음`+(lock?' · 경기가 시작되어 점수 방식은 바꿀 수 없습니다':''):`${c.name}은 끝났습니다. 새로 만들면 순위가 새로 시작됩니다.`;
@@ -1458,7 +1529,7 @@ function arm2(btn,label,fn){ // 되돌리기 어려운 단추는 두 번 눌러�
 /* 이 경기를 보고 있는 사람들. 선수와 관전자 화면 위쪽에 이름으로 보인다 */
 function audience(){
   const mid=A.game==='net'?A.mid:A.game==='watch'?A.wj:null;if(!M||!mid)return;
-  const L=A.peers.filter(p=>p.s&&p.s.st==='watch'&&p.s.wm===mid&&p.s.nm).map(p=>({n:String(p.s.nm).slice(0,8),lk:p.s.lk|0})).sort((a,b)=>a.n<b.n?-1:1),l=L.map(a=>a.n),old=M.aud;M.aud=l;
+  const sn=new Set(),L=A.peers.filter(p=>p.s&&p.s.st==='watch'&&p.s.wm===mid&&p.s.nm).map(p=>({n:String(p.s.nm).slice(0,8),lk:p.s.lk|0})).filter(a=>!sn.has(a.n)&&sn.add(a.n)).sort((a,b)=>a.n<b.n?-1:1),l=L.map(a=>a.n),old=M.aud;M.aud=l;
   M.audL=L.map(a=>(M.audL||[]).find(o=>o.n===a.n&&o.lk===a.lk)||a); // 같은 사람은 모습을 그대로 둔다
   if(A.game==='net'&&old&&M.over==null)for(const n of l)if(!old.includes(n)){toast(`${n} 님이 관전하러 왔습니다`);sfx('clap')}
 }
@@ -1532,8 +1603,10 @@ const viewAt=e=>VIEWS.length>1?(e.clientY>RH/2?VIEWS[0]:VIEWS[1]):VIEWS[0];
 const frozen=i=>M.p[i].ai!=null||(M.st==='serve'&&i===M.srv);
 rc.addEventListener('pointerdown',e=>{
   e.preventDefault();if(!M||M.paused||M.ended||!VIEWS.length)return;const V=viewAt(e);
+  {const lx=V.rot?V.x0+V.vw-e.clientX:e.clientX-V.x0,ly=V.rot?V.y0+V.vh-e.clientY:e.clientY-V.y0,b=fireBtn(V);
+    if(Math.hypot(lx-b.x,ly-b.y)<b.r+12&&fireArm(V.i))return} // 집중 단추
   try{rc.setPointerCapture(e.pointerId)}catch(x){}
-  pt.set(e.pointerId,{V,x:e.clientX,y:e.clientY});serveTap(V.i);
+  const g=V.U(e.clientX,e.clientY);pt.set(e.pointerId,{V,x:e.clientX,y:e.clientY});serveTap(V.i,g?g[0]:null); // 서브는 누른 쪽으로 간다
 });
 rc.addEventListener('pointermove',e=>{
   if(!M||M.paused||M.ended||!VIEWS.length)return;
@@ -1548,6 +1621,7 @@ rc.addEventListener('pointermove',e=>{
 for(const n of['pointerup','pointercancel'])rc.addEventListener(n,e=>pt.delete(e.pointerId));
 rc.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(A.view!=='court'||A.modal||!M||e.target.tagName==='BUTTON')return;
+  if(e.code==='KeyF'&&!e.repeat)fireArm(M.me);
   if(/^Arrow|^Space$/.test(e.code)){e.preventDefault();keys.add(e.code);if(e.code==='Space'&&!e.repeat)serveTap(M.me)}});
 addEventListener('keyup',e=>keys.delete(e.code));
 function keysMove(){const p=M.p[M.me],F=sgn(M.me);if(p.ai!=null)return;const x=keys.has('ArrowRight')-keys.has('ArrowLeft'),y=keys.has('ArrowDown')-keys.has('ArrowUp');
@@ -1606,7 +1680,7 @@ $('rnext').onclick=()=>{
   const o=A.opp;toLobby();const p=o&&A.peers.find(x=>x.id===o.id&&x.s&&x.s.nm);
   if(p&&p.s.st!=='play')invite(p,1);else toast('상대가 대기실에 없습니다');
 };
-document.addEventListener('visibilitychange',()=>{if(A.st==='idle'&&!M)Net.lobbySet({st:document.hidden?'away':'idle'});if(!document.hidden||!M)return;if(A.game==='warm')toLobby();else if(A.game!=='net'&&!M.paused&&!M.ended)$('exit').click()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)touched();if(A.st==='idle')pushLobby();if(!document.hidden||!M)return;if(A.game==='warm')toLobby();else if(A.game!=='net'&&!M.paused&&!M.ended)$('exit').click()});
 addEventListener('resize',()=>{hero();if(M)rsize()});
 
 /* 시작 */
