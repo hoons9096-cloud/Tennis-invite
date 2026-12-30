@@ -43,6 +43,8 @@ Firebase Realtime Database `tennis-score-a3654` 의 `youngnam-open/` 아래입�
 | `cup`, `cupr/<대회>/` | 대회 설정과 대회 순위 |
 
 로그인이 없어서 사람은 이름으로만 구분하고, 위 자리는 누구나 읽고 쓸 수 있습니다.
+대기실에는 열어 둔 화면(탭·기기)마다 한 줄씩 올라오지만, 화면에서는 같은 이름을 한 사람으로 묶어 보여 줍니다.
+5분 동안 손대지 않은 화면은 자리 비움이 되고, 방은 10분 동안 손대지 않으면 닫힙니다. 시험할 때는 주소에 `&idle=초` 로 줄일 수 있습니다.
 
 ## 관리자 화면
 
@@ -61,6 +63,7 @@ Python 3, Playwright(Chromium), Pillow가 필요합니다. 이 폴더에서 `pyt
 | `test/net.py` | 온라인 경기: 지연·끊김을 넣어도 양쪽 점수가 같은지 (`mock&lag=150&jit=120&drop=0.1`) |
 | `test/watch.py`, `test/wdisc.py`, `test/aud.py` | 관전, 관전 중 선수 이탈, 관중석 |
 | `test/rooms.py`, `test/chat.py`, `test/ident.py` | 방, 채팅, 같은 폰 재접속 |
+| `test/dup.py` | 같은 이름으로 화면을 여러 개 열어도 한 사람으로 보이는지, 자기 화면끼리 붙지 않는지, 손 안 댄 화면이 자리 비움이 되는지 |
 | `test/cup.py` | 대회 만들기부터 우승자까지. 관리자 비밀번호는 `ADM_PW` 환경 변수로 줍니다 |
 | `test/snd.py`, `test/fx.py`, `test/burst2.py`, `test/lobby.py` | 소리 측정, 효과·스윙·첫 화면 그림 확인 |
 | `test/og.py` | 카톡 미리보기 그림과 아이콘 만들기 |

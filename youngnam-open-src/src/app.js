@@ -59,9 +59,25 @@ function toast(s,ms=2800){const t=$('toast');t.textContent=s;t.hidden=false;clea
 function modal(id){A.modal=id;for(const m of['namebox','ask','opt','pause','res','adm','rec','room'])$(m).hidden=m!==id;$('veil').hidden=!id}
 function view(v){A.view=v;$('lobby').hidden=$('hero').hidden=v!=='lobby';$('rally').hidden=$('bar').hidden=v!=='court'}
 
+/* 같은 이름은 한 사람으로 본다. 화면(탭·기기)을 여러 개 열면 줄이 그만큼 올라오므로 이름마다 하나만 고른다:
+   경기 중 > 방 > 관전 > 대기실 > 자리 비움 순, 같으면 최근에 손댄 화면, 그래도 같으면 나중에 연 화면 */
+const PRI={play:4,seek:3,watch:2,idle:1,away:0},pri=p=>PRI[p.s.st]||0,newer=(p,o)=>pri(p)-pri(o)||(+p.s.a||0)-(+o.s.a||0)||(p.id>o.id?1:-1);
+function canon(){const m=new Map();for(const p of A.peers){if(!p.s||!p.s.nm)continue;const k=key(p.s.nm),o=m.get(k);if(!o||newer(p,o)>0)m.set(k,p)}return m}
+const myK=()=>A.name?key(A.name):'',isMe=p=>!!A.name&&!!p&&!!p.s&&!!p.s.nm&&key(p.s.nm)===myK(); // 내 이름으로 열린 화면(이 화면 포함)
+function people(){const m=canon(),k=myK(),me=A.peers.find(p=>p.id===Net.id&&p.s&&p.s.nm);if(k){if(me)m.set(k,me);else m.delete(k)}return[...m.values()]}
+const watchN=mid=>new Set(A.peers.filter(q=>q.s&&q.s.st==='watch'&&q.s.wm===mid&&q.s.nm).map(q=>key(q.s.nm))).size;
+/* 손을 안 댄 지 오래된 화면은 '자리 비움'으로 돌린다. 켜 둔 채 잊은 화면이 대기실에 사람처럼 남지 않게 */
+const IDLE_MS=(+QS.get('idle')||300)*1000;let actAt=Date.now(),actSent=0;
+function touched(){const t=Date.now(),was=A.dorm;actAt=t;A.dorm=false;
+  if(was||t-actSent>60000){actSent=t;A.a=Net.now();if(was)pushLobby();else Net.lobbySet({a:A.a})}}
+addEventListener('pointerdown',touched,true);addEventListener('keydown',touched,true);
+setInterval(()=>{const q=Date.now()-actAt;
+  if(A.st==='idle'&&!A.dorm&&q>IDLE_MS){A.dorm=true;pushLobby();if(A.view==='lobby')drawWho()}
+  else if(A.st==='seek'&&A.game==='warm'&&q>IDLE_MS*2){toLobby();toast('오래 기다려서 방을 닫았습니다')}},Math.min(5000,IDLE_MS/2));
+
 /* 대기실 */
 function pushLobby(){
-  Net.lobbySet({nm:A.name||null,r:rateOf(A.name),sy:A.sty,lk:A.lk,st:A.st,vs:A.vs,ans:A.ans,sc:A.st==='play'?A.sc||null:null,
+  Net.lobbySet({nm:A.name||null,r:rateOf(A.name),sy:A.sty,lk:A.lk,st:A.st==='idle'&&(A.dorm||document.hidden)?'away':A.st,a:A.a||null,vs:A.vs,ans:A.ans,sc:A.st==='play'?A.sc||null:null,
     rm:A.st==='seek'&&A.room?{t:A.room.t||null,q:A.room.q?1:null}:null,mid:A.st==='play'?A.mid||null:null,op:A.st==='play'&&A.opp?A.opp.id:null,wm:A.st==='watch'?A.wj||null:null,
     inv:A.inv?{to:A.inv.to,mid:A.inv.mid,c:A.inv.c,rs:A.inv.rs,cu:A.inv.cu||null}:null});
 }
@@ -74,7 +90,7 @@ function drawMe(){
     b.setAttribute('aria-pressed',A.sty===k);b.onclick=()=>{A.sty=k;ls.set('sty',k);drawMe();pushLobby()};return b}));
 }
 function drawConn(){
-  const n=A.peers.filter(p=>p.s&&p.s.nm).length;
+  const n=people().length;
   $('conn').textContent=online()?`지금 ${Math.max(1,n)}명 접속`:Net.why==='denied'?'서버 규칙이 접속을 막고 있습니다':Net.why==='room'?'이 화면에서는 온라인 대전을 쓸 수 없습니다':
     Net.why==='load'||!Net.kind?'오프라인 · 연습과 한 폰 대결만 됩니다':'접속하는 중';
   $('enter').disabled=!online();
@@ -82,12 +98,12 @@ function drawConn(){
 const ST={seek:'방에서 기다리는 중',idle:'대기실',away:'자리 비움',watch:'관전 중'};
 function drawWho(){
   drawConn();const me=Net.id,ord=p=>p.id===me?0:p.s.st==='seek'?1:p.s.st==='play'?3:2;
-  const l=A.peers.filter(p=>p.s&&p.s.nm).sort((a,b)=>ord(a)-ord(b)||String(a.s.nm).localeCompare(String(b.s.nm)));
+  const l=people().sort((a,b)=>ord(a)-ord(b)||String(a.s.nm).localeCompare(String(b.s.nm)));
   $('cnt').textContent=l.length||'';
   if(!online())return $('who').replaceChildren(el('li','empty',Net.kind&&!Net.why?'접속자 명단을 불러오는 중입니다.':Net.why==='denied'?'Firebase 규칙에 youngnam-open 읽기·쓰기 허용이 없어 온라인 대전이 막혀 있습니다. 연습과 한 폰 대결은 됩니다.':'온라인에 연결되지 않아 접속자 명단을 볼 수 없습니다.'));
   $('who').replaceChildren(...l.map(p=>{
     const li=el('li',p.s.st==='seek'?'seek':''),d=el('div'),mine=p.id===me;
-    const nw=p.s.st==='play'&&p.s.mid?A.peers.filter(q=>q.s&&q.s.st==='watch'&&q.s.wm===p.s.mid).length:0,wp=p.s.st==='watch'&&p.s.wm?A.peers.find(q=>q.s&&q.s.st==='play'&&q.s.mid===p.s.wm):null;
+    const nw=p.s.st==='play'&&p.s.mid?watchN(p.s.mid):0,wp=p.s.st==='watch'&&p.s.wm?A.peers.find(q=>q.s&&q.s.st==='play'&&q.s.mid===p.s.wm):null;
     d.append(el('b','',String(p.s.nm).slice(0,8)+(mine?' (나)':'')),el('small','',`${fmt(+p.s.r||1000)}점 · `+(p.s.st==='play'?`${String(p.s.vs||'').slice(0,8)} 님과 경기 중`+(p.s.sc?` · ${String(p.s.sc).slice(0,5)}`:'')+(nw?` · 관전 ${nw}명`:''):wp?`${String(wp.s.nm).slice(0,8)} 대 ${String(wp.s.vs||'').slice(0,8)} 관전 중`:ST[p.s.st]||'대기실')));
     li.append(faceCv(String(p.s.nm).slice(0,8),p.s.lk|0,40),d);li.onclick=e=>{if(!e.target.closest('button'))openRec(String(p.s.nm).slice(0,8))};
     if(!mine&&A.name&&p.s.st!=='play'&&!cupPlayed(p.s.nm)){const sk=stakeOf(p.s.nm,+p.s.r||1000);d.lastChild.textContent+=` · 이기면 ${sg(sk[0])}`}
@@ -134,6 +150,7 @@ function sayChat(){
 const newMid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function invite(p,c){
   if(!online()||A.st==='play')return;
+  if(isMe(p)){if(c)toast('같은 이름으로 접속한 내 다른 화면입니다');return}
   if(cupPlayed(p.s.nm)){if(c)toast('대회 기간에는 같은 상대와 한 번만 경기합니다');return}
   A.inv={to:p.id,mid:newMid(),c,exp:Date.now()+(c&&p.s.st!=='seek'?20000:6000),rs:[rateOf(A.name),+p.s.r||1000],
     cu:cupOn()?{id:A.cup.id,sc:A.cup.sc,cs:[cupPts(A.name),cupPts(p.s.nm)]}:null};
@@ -146,7 +163,7 @@ function accept(p,iv){
 function closeAsk(){if(A.prompt){A.prompt=null;if(A.modal==='ask')modal(A.under||null)}}
 function mm(){
   const me=Net.id;if(!online())return;const now=Date.now(),oth=A.peers.filter(p=>p.id!==me&&p.s&&p.s.nm);
-  for(const p of oth){const iv=p.s.inv;if(!iv||iv.to!==me||A.handled.has(iv.mid)||A.st==='play'||cupPlayed(p.s.nm))continue;
+  for(const p of oth){const iv=p.s.inv;if(!iv||iv.to!==me||A.handled.has(iv.mid)||A.st==='play'||isMe(p)||cupPlayed(p.s.nm))continue;
     if(A.inv&&A.inv.to===p.id){if(me>p.id)accept(p,iv);continue}
     if(A.st==='seek')accept(p,iv);
     else if(iv.c&&!A.prompt&&A.name){A.prompt={id:p.id,mid:iv.mid};A.under=A.modal==='ask'?null:A.modal;
@@ -159,8 +176,9 @@ function mm(){
       if(an.ok)startNet(true,t,iv.mid,iv.rs,iv.cu);else{toast(`${String(t.s.nm).slice(0,8)} 님이 다음에 하자고 합니다`);pushLobby();drawWho()}}
     else if(!t||now>A.inv.exp){if(A.inv.c&&A.st!=='seek')toast('응답이 없습니다');A.skip[A.inv.to]=now+5000;A.inv=null;pushLobby();drawWho();drawRooms();if(AUTO!=null&&A.st==='idle')setTimeout(()=>A.st==='idle'&&A.view==='lobby'&&enter(),300)}}
   if(A.st==='seek'&&!A.inv&&A.room&&A.room.q){ // 빠른 대전끼리는 알아서 짝을 짓는다. 이름 붙여 만든 방은 누가 골라 들어올 때까지 기다린다
-    const S=[me,...oth.filter(p=>p.s.st==='seek'&&p.s.rm&&p.s.rm.q&&!p.s.inv&&!(A.skip[p.id]>now)&&!cupPlayed(p.s.nm)).map(p=>p.id)].sort(),k=S.indexOf(me);
-    if(k%2===0&&S[k+1])invite(oth.find(p=>p.id===S[k+1]),0)}
+    const C=canon(),mine=C.get(myK()); // 이름마다 화면 하나만 짝짓기에 나선다. 내 이름의 대표가 다른 화면이면 이 화면은 기다린다
+    if(!mine||mine.id===me){const S=[me,...[...C.values()].filter(p=>p.id!==me&&!isMe(p)&&p.s.st==='seek'&&p.s.rm&&p.s.rm.q&&!p.s.inv&&!(A.skip[p.id]>now)&&!cupPlayed(p.s.nm)).map(p=>p.id)].sort(),k=S.indexOf(me);
+      if(k%2===0&&S[k+1])invite(oth.find(p=>p.id===S[k+1]),0)}}
 }
 
 /* 경기 시작과 끝 */
@@ -186,7 +204,7 @@ function startDuel(p2){
   court('','멈춤',A.lk,ls.get('lk2',4));
 }
 /* 방: 만들어 기다리거나, 목록에서 골라 들어간다. 빠른 대전은 열린 방이 있으면 들어가고 없으면 만든다 */
-const openRooms=()=>{const now=Date.now();return A.peers.filter(p=>p.id!==Net.id&&p.s&&p.s.nm&&p.s.st==='seek'&&!p.s.inv&&!(A.skip[p.id]>now)&&!cupPlayed(p.s.nm)).sort((a,b)=>a.id<b.id?-1:1)};
+const openRooms=()=>{const now=Date.now();return[...canon().values()].filter(p=>p.id!==Net.id&&!isMe(p)&&p.s.st==='seek'&&!p.s.inv&&!(A.skip[p.id]>now)&&!cupPlayed(p.s.nm)).sort((a,b)=>a.id<b.id?-1:1)};
 function mkRoom(t,q){
   if(!online())return toast('온라인에 연결되지 않았습니다');if(!A.name)return modal('namebox');
   modal(null);A.room={t:String(t||'').trim().replace(/\s+/g,' ').slice(0,16),q:q?1:0};A.st='seek';pushLobby();startCpu(true);mm();
@@ -196,14 +214,14 @@ function enter(){
   const r=openRooms()[0];if(r&&A.st==='idle')invite(r,1);else mkRoom('',1);
 }
 function drawRooms(){
-  const me=Net.id,L=A.peers.filter(p=>p.s&&p.s.nm&&p.id!==me),wait=L.filter(p=>p.s.st==='seek').sort((a,b)=>a.id<b.id?-1:1),
+  const me=Net.id,L=A.peers.filter(p=>p.s&&p.s.nm&&p.id!==me),wait=[...canon().values()].filter(p=>p.id!==me&&!isMe(p)&&p.s.st==='seek').sort((a,b)=>a.id<b.id?-1:1),
     play=L.concat(A.peers.filter(p=>p.id===me&&p.s)).filter(p=>p.s.st==='play'&&p.s.mid&&p.s.op&&p.id<p.s.op&&p.id!==me&&p.s.op!==me);
   if(!online())return $('rooms').replaceChildren(el('li','empty','온라인에 연결되면 방 목록이 보입니다.'));
   $('rooms').replaceChildren(...wait.map(p=>{const li=el('li'),d=el('div'),nm=String(p.s.nm).slice(0,8),t=p.s.rm&&p.s.rm.t?String(p.s.rm.t).slice(0,16):`${nm} 님의 방`,done=cupPlayed(nm),out=A.inv&&A.inv.to===p.id;
       d.append(el('b','',t),el('small','',`${nm} · ${fmt(+p.s.r||1000)}점`+(A.name&&!done?` · 이기면 ${sg(stakeOf(nm,+p.s.r||1000)[0])}`:'')));li.append(faceCv(nm,p.s.lk|0,40),d);
       if(done)li.append(el('span','done','대회 경기\n끝'));else{const b=el('button',out?'off':'',out?'취소':'들어가기');b.onclick=()=>{if(out){A.inv=null;pushLobby();drawRooms();drawWho()}else if(!A.name)modal('namebox');else invite(p,1)};li.append(b)}
       return li}),
-    ...play.map(p=>{const li=el('li'),d=el('div'),nm=String(p.s.nm).slice(0,8),nw=A.peers.filter(q=>q.s&&q.s.st==='watch'&&q.s.wm===p.s.mid).length,b=el('button','off','관전');
+    ...play.map(p=>{const li=el('li'),d=el('div'),nm=String(p.s.nm).slice(0,8),nw=watchN(p.s.mid),b=el('button','off','관전');
       d.append(el('b','',`${nm} 대 ${String(p.s.vs||'').slice(0,8)}`),el('small','','경기 중'+(p.s.sc?` · ${String(p.s.sc).slice(0,5)}`:'')+(nw?` · 관전 ${nw}명`:'')));b.onclick=()=>startWatch(p);li.append(faceCv(nm,p.s.lk|0,40),d,b);return li}));
   if(!wait.length&&!play.length)$('rooms').append(el('li','empty','열린 방이 없습니다. 방을 만들거나 빠른 대전을 눌러 기다려 보세요.'));
 }
@@ -278,7 +296,7 @@ function drawAdm(){
   document.querySelectorAll('#ck button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.k===AF.k);b.disabled=lock});
   $('cw').disabled=$('cl').disabled=lock;$('celo').hidden=AF.m!=='elo';$('cfix').hidden=AF.m!=='fix';
   $('cstop').disabled=st!=='on';$('cdel').disabled=st==='none';
-  {const n=Math.max(A.rank.filter(r=>r&&r.n).length,A.peers.filter(p=>p.s&&p.s.nm).length);
+  {const n=Math.max(A.rank.filter(r=>r&&r.n).length,people().length);
     $('chint').textContent=`같은 상대와 한 번뿐이라 ${n>2?n+'명이면 한 사람당 최대 '+(n-1)+'경기':'회원이 N명이면 한 사람당 최대 N−1경기'}입니다. 1~2주가 적당하고, 끝은 저녁 시각이 좋습니다.`}
   $('csave').textContent=st==='none'||st==='done'?'새 대회 만들기':'대회 고치기';
   $('cnote').textContent=st==='none'?'지금은 대회가 없습니다.':st==='before'?`${c.name}: ${fmtD(c.start)}에 시작합니다.`:st==='on'?`${c.name} 진행 중 · ${leftT(c.end-Net.now())} 남음`+(lock?' · 경기가 시작되어 점수 방식은 바꿀 수 없습니다':''):`${c.name}은 끝났습니다. 새로 만들면 순위가 새로 시작됩니다.`;
@@ -322,7 +340,7 @@ function arm2(btn,label,fn){ // 되돌리기 어려운 단추는 두 번 눌러�
 /* 이 경기를 보고 있는 사람들. 선수와 관전자 화면 위쪽에 이름으로 보인다 */
 function audience(){
   const mid=A.game==='net'?A.mid:A.game==='watch'?A.wj:null;if(!M||!mid)return;
-  const L=A.peers.filter(p=>p.s&&p.s.st==='watch'&&p.s.wm===mid&&p.s.nm).map(p=>({n:String(p.s.nm).slice(0,8),lk:p.s.lk|0})).sort((a,b)=>a.n<b.n?-1:1),l=L.map(a=>a.n),old=M.aud;M.aud=l;
+  const sn=new Set(),L=A.peers.filter(p=>p.s&&p.s.st==='watch'&&p.s.wm===mid&&p.s.nm).map(p=>({n:String(p.s.nm).slice(0,8),lk:p.s.lk|0})).filter(a=>!sn.has(a.n)&&sn.add(a.n)).sort((a,b)=>a.n<b.n?-1:1),l=L.map(a=>a.n),old=M.aud;M.aud=l;
   M.audL=L.map(a=>(M.audL||[]).find(o=>o.n===a.n&&o.lk===a.lk)||a); // 같은 사람은 모습을 그대로 둔다
   if(A.game==='net'&&old&&M.over==null)for(const n of l)if(!old.includes(n)){toast(`${n} 님이 관전하러 왔습니다`);sfx('clap')}
 }
@@ -473,7 +491,7 @@ $('rnext').onclick=()=>{
   const o=A.opp;toLobby();const p=o&&A.peers.find(x=>x.id===o.id&&x.s&&x.s.nm);
   if(p&&p.s.st!=='play')invite(p,1);else toast('상대가 대기실에 없습니다');
 };
-document.addEventListener('visibilitychange',()=>{if(A.st==='idle'&&!M)Net.lobbySet({st:document.hidden?'away':'idle'});if(!document.hidden||!M)return;if(A.game==='warm')toLobby();else if(A.game!=='net'&&!M.paused&&!M.ended)$('exit').click()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)touched();if(A.st==='idle')pushLobby();if(!document.hidden||!M)return;if(A.game==='warm')toLobby();else if(A.game!=='net'&&!M.paused&&!M.ended)$('exit').click()});
 addEventListener('resize',()=>{hero();if(M)rsize()});
 
 /* 시작 */
