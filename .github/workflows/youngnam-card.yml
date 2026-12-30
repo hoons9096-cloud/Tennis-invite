@@ -1,0 +1,50 @@
+name: 영남 오픈 카톡 카드
+
+# 15분마다 게임의 대회 설정을 읽어, 대회가 진행 중이면 카톡 미리보기(제목·그림)를 대회 이름으로 바꾸고
+# 대회가 없거나 끝나면 기본 카드로 되돌린다. 바뀐 것이 있을 때만 커밋한다.
+# 끄려면: 저장소 Actions 탭에서 이 워크플로를 Disable 하거나 이 파일을 지운다.
+on:
+  schedule:
+    - cron: '6,21,36,51 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: youngnam-card
+  cancel-in-progress: false
+
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet pillow
+      - name: 카드 갱신
+        run: python tools/youngnam-card/update.py
+      - name: 바뀐 것이 있으면 올린다
+        id: push
+        run: |
+          git add youngnam-open.html
+          if [ -f youngnam-cup.png ]; then git add youngnam-cup.png; fi
+          if git diff --cached --quiet; then
+            echo "바뀐 것 없음"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "영남 오픈 카톡 카드 자동 갱신"
+            git push || (git pull --rebase && git push)
+            echo "changed=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: 사이트 다시 만들기 요청
+        if: steps.push.outputs.changed == '1'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"

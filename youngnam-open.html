@@ -1376,8 +1376,9 @@ function shareText(){const c=A.cup,st=cupSt();
   return st==='on'?`[${c.name}] 진행 중! ${fmtD(c.end)}까지입니다. 영남 오픈에서 한 판 붙어요.`:st==='before'?`[${c.name}] ${fmtD(c.start)}에 시작합니다. 영남 오픈에서 미리 몸 풀어 두세요.`:'영남 오픈 온라인 테니스 대전. 방 만들고 한 판 해요.'}
 async function shareSite(){
   const text=shareText(),title=cupOn()?A.cup.name:TITLE;
-  try{if(navigator.share){await navigator.share({title,text,url:SITE});return}}catch(e){if(e&&e.name==='AbortError')return}
-  try{await navigator.clipboard.writeText(text+'\n'+SITE);toast('글과 주소를 복사했습니다. 카톡방에 붙여 넣으세요',3500)}catch(e){toast('공유하지 못했습니다. 주소를 직접 복사해 주세요',3500)}
+  const url=cupOn()?`${SITE}?c=${A.cup.id}.${Math.floor(Net.now()/36e5)%10000}`:SITE; // 카톡은 주소별로 카드를 기억한다. 대회 중에는 주소 끝을 바꿔 대회 카드를 새로 읽게 한다
+  try{if(navigator.share){await navigator.share({title,text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text+'\n'+url);toast('글과 주소를 복사했습니다. 카톡방에 붙여 넣으세요',3500)}catch(e){toast('공유하지 못했습니다. 주소를 직접 복사해 주세요',3500)}
 }
 /* 대회 알림판, 제목, 관리자 설정 */
 let cupSeen='';
