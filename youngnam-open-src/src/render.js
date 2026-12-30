@@ -142,6 +142,16 @@ function scene(c,V,t){
   // 떨어질 자리
   if(st==='fly'&&B&&B.b===0&&!sh.net){const q=P(sh.l[0],sh.l[1],0),a=Math.abs(P(sh.l[0]+.6,sh.l[1],0)[0]-q[0]),b=Math.abs(P(sh.l[0],sh.l[1]+.6,0)[1]-q[1]),mine=sh.by!==V.i;
     c.save();c.setLineDash([5,4]);c.lineWidth=mine?2.2:1.5;c.strokeStyle=`rgba(255,255,255,${mine?.95:.45})`;c.beginPath();c.ellipse(q[0],q[1],a,b,0,0,TAU);c.stroke();c.restore()}
+  // 스틱·단추 조작: 스윙 중에는 공을 보낼 곳, 그 전에는 누를 때를 알려 주는 원
+  {const p=M.p[V.i];
+    if(p.pad&&st==='fly'&&sh&&sh.by!==V.i&&!sh.net&&!sh.flt){const s=sgn(V.i);
+      if(p.sk){const k=p.sk,ty=-s*(k==='드롭'?3:k==='로브'?10.6:10),w=k==='드롭'?3.2:k==='로브'?3.3:k==='강타'?3.55:3.45,x=clamp(p.ax,-1,1)*w,q=P(x,ty,0),a=Math.abs(P(x+.95,ty,0)[0]-q[0]),b=Math.abs(P(x,ty+.95,0)[1]-q[1]);
+        c.save();c.lineCap='round';for(const[lw,col]of[[6,'rgba(43,22,17,.45)'],[3,['#ff7a5c','#fff',LIME][p.skq]||'#fff']]){c.lineWidth=lw;c.strokeStyle=col;c.beginPath();c.ellipse(q[0],q[1],a,b,0,0,TAU);c.stroke();
+          c.beginPath();c.moveTo(q[0]-a*.5,q[1]);c.lineTo(q[0]+a*.5,q[1]);c.moveTo(q[0],q[1]-b*.5);c.lineTo(q[0],q[1]+b*.5);c.stroke()}c.restore()}
+      else items.push({y:V.F*p.y+.05,f(){const e=hitEta(V.i);if(!e||e.t>1.1||M.paused)return; // 흰 원이 노란 원에 겹칠 때 누른다(서브와 같다)
+        const q=P(e.B.x,e.B.y,e.B.z),r0=clamp(q[2]*.5,13,30),rw=r0*(1+Math.max(0,e.t-.18)*2.4),now=e.t>=.07&&e.t<=.3;
+        c.lineWidth=5;c.strokeStyle='rgba(43,22,17,.4)';c.beginPath();c.arc(q[0],q[1],r0,0,TAU);c.stroke();c.lineWidth=3;c.strokeStyle=LIME;c.stroke();
+        c.lineWidth=now?7:4.5;c.strokeStyle='rgba(43,22,17,.4)';c.beginPath();c.arc(q[0],q[1],rw,0,TAU);c.stroke();c.lineWidth=now?4.5:2.6;c.strokeStyle='#fff';c.stroke()}})}}
   // 그림자
   for(const p of M.p){const q=P(p.x,p.y,0),u=q[2]*CS;c.fillStyle='rgba(55,16,4,.3)';c.beginPath();c.ellipse(q[0]+u*.1,q[1]+u*.03,u*.46,u*.15,0,0,TAU);c.fill()}
   let bp=null;
@@ -188,7 +198,7 @@ function scene(c,V,t){
 // 집중 단추: 화면 오른쪽 아래. 스트로크를 칠수록 테두리가 차고, 가득 차면 눌러서 다음 공을 불꽃 샷으로 친다
 const fireBtn=V=>({x:V.vw-44,y:V.vh-(VIEWS.length>1?58:112),r:31});
 function fireDraw(c,V,t){
-  const p=M.p[V.i];if(!p.loc||p.ai!=null||M.mode==='watch'||M.st==='pre'||M.st==='end')return;
+  const p=M.p[V.i];if(!p.loc||p.ai!=null||p.pad||M.mode==='watch'||M.st==='pre'||M.st==='end')return;
   const b=fireBtn(V),g=clamp(p.fg||0,0,1),full=g>=1,pul=full&&!p.arm?(.5+.5*Math.sin(t*7))*4:0;
   c.beginPath();c.arc(b.x,b.y,b.r+pul,0,TAU);c.fillStyle=p.arm?'#ff8a2a':full?LIME:'rgba(43,22,17,.78)';c.fill();
   c.lineWidth=5;c.lineCap='butt';c.strokeStyle=full||p.arm?'rgba(43,22,17,.25)':'rgba(255,255,255,.22)';c.beginPath();c.arc(b.x,b.y,b.r-6,0,TAU);c.stroke();
@@ -237,15 +247,16 @@ function hudDraw(c,V,t){
     c.globalAlpha=1-z*z;pillText(c,M.kind,clamp(q[0],50,vw-50),Math.max(60,q[1]-u*(2.55+z*.4)),clamp(u*.36,13,22),i===me?LIME:'#fff',INK);c.globalAlpha=1}
   // 서브 안내
   if(st==='serve'&&!M.msg){const p=M.p[M.srv],mine=M.srv===me&&p.loc&&p.ai==null;
-    if(mine&&!M.walk)pillText(c,M.second?'세컨드 서브 · 원이 겹칠 때 보낼 쪽을 누르세요':'원이 겹칠 때, 보낼 쪽을 누르세요',cx,vh-sm*1.5,sm,'rgba(43,22,17,.88)','#fff');
+    if(mine&&!M.walk)pillText(c,p.pad?(M.second?'세컨드 서브 · 원이 겹칠 때 단추':'원이 겹칠 때 구질 단추를 누르세요'):M.second?'세컨드 서브 · 원이 겹칠 때 보낼 쪽을 누르세요':'원이 겹칠 때, 보낼 쪽을 누르세요',cx,p.pad?vh*.47:vh-sm*1.5,sm,'rgba(43,22,17,.88)','#fff');
     else if((M.srv!==me||watch)&&!duel)pillText(c,`${M.names[M.srv]} 서브`,cx,vh-sm*1.5,sm,'rgba(43,22,17,.8)','#fff')}
   if(N&&N.lag&&st!=='pre'&&M.over==null)pillText(c,'상대 응답을 기다리는 중',cx,vh*.2,sm,'rgba(43,22,17,.88)','#fff');
   if(N&&N.best){c.font="12px 'Noto Sans KR',sans-serif";c.textAlign='right';c.textBaseline='alphabetic';c.fillStyle='rgba(255,255,255,.75)';c.fillText(`지연 ${N.best.rtt<1?(Math.round(N.best.rtt*500)/1000).toFixed(2):'1+'}초`,vw-8,vh-6)}
 }
+const PADBOT=+new URLSearchParams(location.search).get('pb')||104;
 function rsize(){
   DPR=Math.min(devicePixelRatio||1,2);RW=innerWidth;RH=innerHeight;rc.width=Math.round(RW*DPR);rc.height=Math.round(RH*DPR);
   const h=Math.floor(RH/2);
-  VIEWS=M.mode==='duel'?[mkView(0,0,RH-h,RW,h,false,{top:38,bot:6,wx:6.2,nearY:HL+3.1}),mkView(1,0,0,RW,h,true,{top:38,bot:6,wx:6.2,nearY:HL+3.1})]:[mkView(M.me,0,0,RW,RH,false,{top:58,bot:14,wx:6.4,crowd:!(M.mode==='net'||M.mode==='watch')})];
+  VIEWS=M.mode==='duel'?[mkView(0,0,RH-h,RW,h,false,{top:38,bot:6,wx:6.2,nearY:HL+3.1}),mkView(1,0,0,RW,h,true,{top:38,bot:6,wx:6.2,nearY:HL+3.1})]:[mkView(M.me,0,0,RW,RH,false,{top:58,bot:M.p[M.me].pad?PADBOT:14,wx:6.4,crowd:!(M.mode==='net'||M.mode==='watch')})]; // 단추 조작일 때는 아래에 조작판 자리를 남긴다
   for(const f of M.fx)f.m=false;
 }
 function draw(){

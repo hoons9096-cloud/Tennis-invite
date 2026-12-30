@@ -57,7 +57,7 @@ function sfx(k,p,sh){ // sh: 그 소리를 낸 샷. 종류(kd)와 자세 품질(
 let toastT;
 function toast(s,ms=2800){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms)}
 function modal(id){A.modal=id;for(const m of['namebox','ask','opt','pause','res','adm','rec','room'])$(m).hidden=m!==id;$('veil').hidden=!id}
-function view(v){A.view=v;$('lobby').hidden=$('hero').hidden=v!=='lobby';$('rally').hidden=$('bar').hidden=v!=='court'}
+function view(v){A.view=v;$('lobby').hidden=$('hero').hidden=v!=='lobby';$('rally').hidden=$('bar').hidden=v!=='court';$('pad').hidden=!(v==='court'&&M&&M.p[M.me]&&M.p[M.me].pad)}
 
 /* 같은 이름은 한 사람으로 본다. 화면(탭·기기)을 여러 개 열면 줄이 그만큼 올라오므로 이름마다 하나만 고른다:
    경기 중 > 방 > 관전 > 대기실 > 자리 비움 순, 같으면 최근에 손댄 화면, 그래도 같으면 나중에 연 화면 */
@@ -194,9 +194,11 @@ function toLobby(){
 }
 function startCpu(warm){
   A.game=warm?'warm':'cpu';const ks=Object.keys(STY);
-  newMatch({mode:'cpu',names:[A.name||'나','컴퓨터'],styles:[A.sty,ks[Math.floor(Math.random()*4)]],ai:[AUTO,warm?0:A.lv],me:0,
+  newMatch({mode:'cpu',names:[A.name||'나','컴퓨터'],styles:[A.sty,ks[Math.floor(Math.random()*4)]],ai:[AUTO,warm?0:A.lv],me:0,pad:[PAD&&!warm,false],
     len:warm?'g4':A.len,sp:SPD[warm?'slow':A.spd],onEnd:warm?()=>setTimeout(()=>{if(A.game==='warm')startCpu(true)},0):endLocal});
-  court(warm?(A.room&&A.room.t?`방 “${A.room.t}” · 누가 들어오면 바로 시작`:'상대를 기다리는 중 · 들어오면 바로 시작'):'',warm?'방 닫기':'멈춤',A.lk,(warm?0:A.lv)+11);
+  const tip=PAD&&!warm&&M.p[0].pad;
+  court(warm?(A.room&&A.room.t?`방 “${A.room.t}” · 누가 들어오면 바로 시작`:'상대를 기다리는 중 · 들어오면 바로 시작'):tip?'왼쪽 스틱으로 움직이고, 원이 겹칠 때 오른쪽 단추. 누른 뒤에는 스틱 좌우가 공 방향입니다':'',warm?'방 닫기':'멈춤',A.lk,(warm?0:A.lv)+11);
+  if(tip){const m=M;setTimeout(()=>{if(M===m)$('barmsg').hidden=true},15000)}
 }
 function startDuel(p2){
   A.game='duel';
@@ -404,14 +406,14 @@ let last=0;
 function loop(n){
   if(A.view!=='court'||!M)return;requestAnimationFrame(loop);
   let d=Math.min(.05,(n-last)/1000);last=n;
-  if(!M.paused){keysMove();while(d>1e-6&&M&&!M.ended&&!M.paused){const h=Math.min(d,1/120);tick(h);d-=h}}
-  if(M&&A.view==='court')draw();
+  if(!M.paused){keysMove();padTick();while(d>1e-6&&M&&!M.ended&&!M.paused){const h=Math.min(d,1/120);tick(h);d-=h}}
+  if(M&&A.view==='court'){draw();padGauge()}
 }
 
 /* 조작: 손가락을 끄는 만큼 내 선수가 움직인다. 서브는 화면을 한 번 누른다 */
 const pt=new Map(),keys=new Set();
 const viewAt=e=>VIEWS.length>1?(e.clientY>RH/2?VIEWS[0]:VIEWS[1]):VIEWS[0];
-const frozen=i=>M.p[i].ai!=null||(M.st==='serve'&&i===M.srv);
+const frozen=i=>M.p[i].ai!=null||M.p[i].pad||(M.st==='serve'&&i===M.srv);
 rc.addEventListener('pointerdown',e=>{
   e.preventDefault();if(!M||M.paused||M.ended||!VIEWS.length)return;const V=viewAt(e);
   {const lx=V.rot?V.x0+V.vw-e.clientX:e.clientX-V.x0,ly=V.rot?V.y0+V.vh-e.clientY:e.clientY-V.y0,b=fireBtn(V);
@@ -432,11 +434,36 @@ rc.addEventListener('pointermove',e=>{
 for(const n of['pointerup','pointercancel'])rc.addEventListener(n,e=>pt.delete(e.pointerId));
 rc.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(A.view!=='court'||A.modal||!M||e.target.tagName==='BUTTON')return;
+  if(M.p[M.me].pad){const k={KeyA:'강타',KeyS:'스핀',KeyD:'로브',KeyF:'드롭',Space:'스핀'}[e.code];if(k&&!e.repeat)padPress(M.me,k);if(/^Arrow|^Space$/.test(e.code)){e.preventDefault();keys.add(e.code)}return}
   if(e.code==='KeyF'&&!e.repeat)fireArm(M.me);
   if(/^Arrow|^Space$/.test(e.code)){e.preventDefault();keys.add(e.code);if(e.code==='Space'&&!e.repeat)serveTap(M.me)}});
 addEventListener('keyup',e=>keys.delete(e.code));
-function keysMove(){const p=M.p[M.me],F=sgn(M.me);if(p.ai!=null)return;const x=keys.has('ArrowRight')-keys.has('ArrowLeft'),y=keys.has('ArrowDown')-keys.has('ArrowUp');
+function keysMove(){const p=M.p[M.me],F=sgn(M.me);if(p.ai!=null||p.pad)return;const x=keys.has('ArrowRight')-keys.has('ArrowLeft'),y=keys.has('ArrowDown')-keys.has('ArrowUp');
   if(x||y){p.tx=p.x+F*x*2;p.ty=p.y+F*y*2;M.key=true}else if(M.key){p.tx=p.x;p.ty=p.y;M.key=false}}
+
+/* 스틱과 구질 단추(시험 조작, 주소에 ?pad 를 붙이면 컴퓨터 연습에서 켜진다).
+   왼쪽 스틱은 선수를 움직이고, 오른쪽 단추를 누른 뒤 공이 맞을 때까지는 공을 보낼 방향이 된다. 키보드는 화살표와 A·S·D·F */
+const PAD=QS.has('pad'),stk={id:null,ox:0,oy:0,x:0,y:0};
+function padTick(){
+  const p=M.p[M.me];if(!p.pad)return;
+  const kx=keys.has('ArrowRight')-keys.has('ArrowLeft'),ky=keys.has('ArrowDown')-keys.has('ArrowUp'),x=stk.id!=null?stk.x:kx,y=stk.id!=null?stk.y:ky,F=sgn(M.me);
+  p.ax=Math.abs(x)>.2?clamp(F*x*1.15,-1,1):0;
+  if(p.sk||(M.st==='serve'&&M.me===M.srv))return; // 스윙 중과 서브 때는 스틱이 방향만 정한다
+  if(Math.hypot(x,y)>.18){p.tx=p.x+F*x*2.2;p.ty=p.y+F*y*2.2;M.key=true}else if(M.key||M.st==='fly'){p.tx=p.x;p.ty=p.y;M.key=false} // 스틱을 놓으면 바로 선다
+}
+let padG=-1;
+function padGauge(){const p=M&&M.p[M.me];if(!p||!p.pad)return;const g=Math.round(clamp(p.fg||0,0,1)*100);if(g===padG)return;padG=g;
+  const b=$('kb');b.style.setProperty('--g',g+'%');b.classList.toggle('full',g>=100);b.textContent=g>=100?'불꽃':'강타'}
+{const sz=$('stz'),sb=$('stick'),sn=sb.querySelector('i'),R=48;
+  const set=e=>{const dx=e.clientX-stk.ox,dy=e.clientY-stk.oy,m=Math.hypot(dx,dy),k=m>R?R/m:1;stk.x=dx*k/R;stk.y=dy*k/R;sn.style.transform=`translate(${dx*k}px,${dy*k}px)`};
+  sz.addEventListener('pointerdown',e=>{e.preventDefault();if(stk.id!=null)return;stk.id=e.pointerId;try{sz.setPointerCapture(e.pointerId)}catch(x){}
+    const r=sz.getBoundingClientRect();stk.ox=clamp(e.clientX,r.left+58,r.right-20);stk.oy=clamp(e.clientY,r.top+58,r.bottom-58); // 손가락을 댄 곳이 스틱 가운데가 된다
+    sb.style.left=stk.ox-r.left+'px';sb.style.top=stk.oy-r.top+'px';sb.classList.add('on');set(e)});
+  sz.addEventListener('pointermove',e=>{if(e.pointerId===stk.id)set(e)});
+  for(const n of['pointerup','pointercancel','lostpointercapture'])sz.addEventListener(n,e=>{if(e.pointerId!==stk.id)return;stk.id=null;stk.x=stk.y=0;sn.style.transform='';sb.classList.remove('on');sb.style.left=sb.style.top=''});
+  for(const b of document.querySelectorAll('#shots button'))b.addEventListener('pointerdown',e=>{e.preventDefault();if(!M||A.view!=='court'||M.paused)return;padPress(M.me,b.dataset.k);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),130)});
+  $('pad').addEventListener('contextmenu',e=>e.preventDefault());
+  if(PAD)$('cpu').textContent='컴퓨터와 연습 · 단추 조작'}
 
 function hero(){
   const W=innerWidth,hh=Math.max(190,Math.round(innerHeight*.28));$('hero').style.height=hh+'px';document.querySelector('#lobby header').style.height=hh-22+'px';

@@ -29,6 +29,18 @@ git add -A && git commit -m "..." && git push
 올리면 1~2분 뒤 https://hoons9096-cloud.github.io/Tennis-invite/youngnam-open.html 에 반영됩니다.
 `youngnam-open.html` 의 미리보기 태그(og:title 등)는 자동 작업이 대회 상태에 맞춰 다시 고칩니다.
 
+## 시험 중인 조작: 스틱 + 구질 단추
+
+주소 뒤에 `?pad` 를 붙이면 **컴퓨터 연습에서만** 새 조작이 켜집니다. 온라인 경기와 한 폰 대결은 그대로입니다.
+실제 서비스 파일(`../youngnam-open.html`)에는 아직 넣지 않았고, 이 폴더의 소스가 그보다 앞서 있습니다.
+
+- 왼쪽 스틱: 선수 이동. 오른쪽 단추(강타·스핀·로브·드롭)를 누른 뒤 공이 맞을 때까지는 공을 보낼 방향이 됩니다.
+- 단추를 누르면 발이 알아서 공에 맞춰집니다. 누르고 0.07~0.30초(경기 시간) 뒤에 맞으면 퍼펙트, 0.62초까지 보통, 그 밖은 빗맞음. 강타는 0.09~0.26초라야 퍼펙트.
+- 안 누르고 닿기만 하면 "막기"(느리고 짧은 공). 집중이 가득 차면 다음 강타가 불꽃 샷.
+- 엔진: `src/engine.js` 의 `padPress`, `padHit`, `meetAt`, `PADAI`(이 조작 상대일 때의 컴퓨터 세기). 화면: `src/app.js` 의 `padTick` 과 조작판, `src/render.js` 의 조준 표시와 타이밍 원.
+- 키보드: 화살표로 이동, A 강타 · S 스핀 · D 로브 · F 드롭. `&pb=숫자` 로 화면 아래 조작판 자리 높이를 바꿔 볼 수 있습니다.
+- 시험: `test/padsim.py`(솜씨가 다른 흉내 선수를 컴퓨터와 붙여 승률을 본다), `test/padui.py`(화면 조작).
+
 ## 데이터가 있는 곳
 
 Firebase Realtime Database `tennis-score-a3654` 의 `youngnam-open/` 아래입니다.

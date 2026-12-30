@@ -219,6 +219,20 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
 #bar.mid{inset:50% 0 auto;margin-top:-28px}
 #barmsg{position:fixed;left:8px;top:82px;max-width:calc(100% - 16px);font-size:15px;font-weight:700;color:#fff;background:rgba(43,22,17,.88);padding:4px 12px;border-radius:10px}
 #exit{flex:none;font-size:18px;min-height:44px;padding:4px 14px;pointer-events:auto}
+/* 스틱과 구질 단추(시험 조작) */
+#pad{position:fixed;inset:auto 0 0 0;height:46%;max-height:340px;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stz{position:absolute;left:0;bottom:0;width:54%;height:100%;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:80px;top:calc(100% - 100px - env(safe-area-inset-bottom));width:108px;height:108px;margin:-54px 0 0 -54px;border-radius:50%;border:3px solid rgba(255,255,255,.5);background:rgba(43,22,17,.26);pointer-events:none}
+#stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--soft);opacity:.8;box-shadow:0 3px 0 rgba(43,22,17,.4)}
+#stick.on{border-color:#fff;background:rgba(43,22,17,.4)}#stick.on i{background:var(--ball);opacity:1}
+#stick span{position:absolute;left:0;right:0;top:-26px;text-align:center;font:400 15px 'Do Hyeon','Noto Sans KR',sans-serif;color:#fff;text-shadow:0 1px 2px var(--ink)}
+#stick.on span{visibility:hidden}
+#shots{position:absolute;right:10px;bottom:calc(16px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,68px);gap:8px;pointer-events:auto}
+#shots button{width:68px;height:68px;min-height:0;padding:0;border-radius:50%;font-size:20px;color:#fff;background:rgba(43,22,17,.8);border:3px solid rgba(255,255,255,.6);box-shadow:0 4px 0 rgba(43,22,17,.45);touch-action:none}
+#shots button.hit{transform:translateY(3px) scale(.95);box-shadow:none;background:var(--ink);border-color:#fff}
+#shots button[data-k="스핀"]{border-color:var(--ball)}#shots button[data-k="로브"]{border-color:#8fd0ff}#shots button[data-k="드롭"]{border-color:var(--soft)}
+#kb{border-color:#ff9a4a !important;background:conic-gradient(from 0deg,rgba(255,138,42,.95) var(--g,0%),rgba(43,22,17,.8) 0) !important}
+#kb.full{background:#ff8a2a !important;color:var(--ink) !important;border-color:#fff !important}
 .modal{position:fixed;left:50%;bottom:0;translate:-50% 0;width:min(100%,620px);max-height:90%;overflow-y:auto;background:#fff;border-radius:24px 24px 0 0;padding:22px 18px 26px;box-shadow:0 -10px 0 rgba(43,22,17,.25)}
 .modal h2{font-size:28px;line-height:1.2;margin-bottom:12px}
 .modal .go{margin-top:16px}
@@ -233,6 +247,10 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
 </style>
 <canvas id="rally" hidden aria-label="선수 뒤에서 본 클레이 코트 경기"></canvas>
 <div id="bar" hidden><span id="barmsg"></span><button id="exit">나가기</button></div>
+<div id="pad" hidden>
+  <div id="stz" aria-label="왼쪽 스틱: 선수 이동, 스윙 중에는 공 방향"><div id="stick"><span>이동</span><i></i></div></div>
+  <div id="shots" role="group" aria-label="구질"><button data-k="로브">로브</button><button data-k="강타" id="kb">강타</button><button data-k="드롭">드롭</button><button data-k="스핀">스핀</button></div>
+</div>
 <div id="veil" hidden></div>
 <section class="modal" id="namebox" hidden>
   <h2>이름을 적어 주세요</h2>
