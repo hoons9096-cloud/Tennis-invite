@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: '6,21,36,51 * * * *'
   workflow_dispatch:
+    inputs:
+      test_cup:
+        description: '시험용 대회 JSON. 비워 두면 실제 대회 설정을 읽는다'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -27,7 +32,11 @@ jobs:
           python-version: '3.12'
       - run: pip install --quiet pillow
       - name: 카드 갱신
-        run: python tools/youngnam-card/update.py
+        env:
+          TEST_CUP: ${{ inputs.test_cup }}
+        run: |
+          if [ -n "$TEST_CUP" ]; then export CUP_JSON="$TEST_CUP"; fi
+          python tools/youngnam-card/update.py
       - name: 바뀐 것이 있으면 올린다
         id: push
         run: |
