@@ -13,14 +13,14 @@ with sync_playwright() as p:
     x1=pg.evaluate("M.p[0].x");print('stick right → moved right by',round(x1-x0,2),'m | stick',pg.evaluate("[stk.x,stk.y].map(v=>+v.toFixed(2))"));pg.screenshot(path='test/pd1.png')
     pg.mouse.up();pg.wait_for_timeout(750);print('released → stops:',pg.evaluate("Math.hypot(M.p[0].vx,M.p[0].vy)<.6"))
     # 상대 공이 올 때까지 기다렸다가 제때 누른다
-    pg.wait_for_function("M.st==='fly'&&M.shot.by===1&&!M.due",timeout=15000)
-    pg.evaluate("(()=>{const m=meetAt(0);if(m){M.p[0].tx=m[0]-.8;M.p[0].ty=m[1]+.25}})()")
-    pg.wait_for_function("(()=>{const e=hitEta(0);return e&&e.t<.34})()",timeout=8000);pg.screenshot(path='test/pd2.png')
+    # 서브가 폴트일 수도 있으니, 받을 수 있는 공이 올 때까지 공 자리로 가 있는다
+    pg.evaluate("window._g=setInterval(()=>{if(M&&M.st==='fly'&&M.shot.by===1&&!M.p[0].sk){const m=meetAt(0);if(m){M.p[0].tx=m[0]-.8;M.p[0].ty=m[1]+.25}}},30)")
+    pg.wait_for_function("(()=>{if(!M||M.st!=='fly'||M.shot.by!==1)return false;const e=hitEta(0);return e&&e.t<.34})()",timeout=30000);pg.screenshot(path='test/pd2.png')
     box=pg.locator('#shots button[data-k="스핀"]').bounding_box();pg.mouse.move(60,560)
-    pg.wait_for_function("(()=>{const e=hitEta(0);return e&&e.t<.3})()",timeout=8000)
+    pg.wait_for_function("(()=>{if(!M||M.st!=='fly'||M.shot.by!==1)return false;const e=hitEta(0);return e&&e.t<.3})()",timeout=8000)
     pg.touchscreen.tap(box['x']+30,box['y']+30);pg.mouse.down();pg.mouse.move(20,560,steps=2)     # 누른 뒤 스틱 왼쪽 = 왼쪽으로 보낸다
     print('pressed 스핀 → committed:',pg.evaluate("[M.p[0].sk,M.p[0].skq,+M.p[0].ax.toFixed(2)]"));pg.wait_for_timeout(60);pg.screenshot(path='test/pd3.png')
-    pg.wait_for_function("M.shot.by===0",timeout=4000);sh=pg.evaluate("({kd:M.shot.kd,q:M.shot.q,tg:M.shot.tg,lx:M.shot.l[0],ly:M.shot.l[1],kind:M.kind})")
+    pg.wait_for_function("M.shot.by===0",timeout=4000);pg.evaluate("clearInterval(_g)");sh=pg.evaluate("({kd:M.shot.kd,q:M.shot.q,tg:M.shot.tg,lx:M.shot.l[0],ly:M.shot.l[1],kind:M.kind})")
     print('my shot:',json.dumps(sh,ensure_ascii=False),'| went left:',sh['lx']<0);pg.mouse.up();pg.wait_for_timeout(120);pg.screenshot(path='test/pd4.png')
     # 내 서브: 원이 겹칠 때 단추
     pg.evaluate("M.srv=0;newPoint(true)");pg.wait_for_function("M.st==='serve'&&!M.walk&&perf()-M.sv0>.5&&Math.abs(ringR()-1.1)<.2",timeout=8000)

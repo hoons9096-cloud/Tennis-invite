@@ -2,7 +2,7 @@
 const ls={get(k,d){try{const v=localStorage.getItem('wolchon-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem('wolchon-'+k,JSON.stringify(v))}catch(e){}}};
 const AUTO=QS.has('auto')?+QS.get('auto'):null;
-const A={name:String(QS.get('name')||ls.get('name','')||(AUTO!=null?'자동'+Math.floor(10+Math.random()*90):'')).slice(0,8),sty:ls.get('sty','hit'),lk:ls.get('lk',0)|0,mute:ls.get('mute',false),lv:ls.get('lv',0),spd:ls.get('spd','slow'),len:ls.get('len','g2'),
+const A={name:String(QS.get('name')||ls.get('name','')||(AUTO!=null?'자동'+Math.floor(10+Math.random()*90):'')).slice(0,8),sty:ls.get('sty','hit'),lk:ls.get('lk',0)|0,mute:ls.get('mute',false),loud:ls.get('loud',false),lv:ls.get('lv',0),spd:ls.get('spd','slow'),len:ls.get('len','g2'),
   st:'idle',vs:null,tab:'home',peers:[],rank:[],chat:[],seenChat:ls.get('chatSeen',0),inv:null,ans:null,prompt:null,handled:new Set(),skip:{},view:'lobby',opp:null,game:'',modal:null,cup:null,cupRank:[],rtab:'cup',adm:null,log:[],recOf:'',room:null,rules:false};
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const key=n=>'n'+[...new TextEncoder().encode(String(n).trim().replace(/\s+/g,' ').toLowerCase())].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -26,7 +26,14 @@ const scTxt=sc=>sc&&sc.m==='fix'?`승점제 · 이기면 ${sg(+sc.w)}점`+(+sc.l
 
 /* 소리: 타구는 잡음 한 토막과 낮은 울림을 섞어 만든다 */
 let ac,nbuf;
-function actx(){if(A.mute)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended'){const r=ac.resume();r&&r.catch&&r.catch(()=>{})}return ac}catch(e){return null}}
+function actx(){if(A.mute)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running'){const r=ac.resume();r&&r.catch&&r.catch(()=>{})}return ac}catch(e){return null}}
+/* 소리 깨우기. 아이폰은 손을 댄 순간에만 소리를 켜 주고, 다른 앱에 다녀오면 다시 재운다. 그래서 화면 어디든 손을 뗄 때마다 깨운다 */
+function wake(){if(!A.mute)actx()}
+for(const n of['touchend','pointerup','click','keydown'])addEventListener(n,wake,{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
+/* 아이폰 무음 모드: 기본은 폰 설정을 따른다(무음이면 소리 없음). 설정에서 켜면 무음에서도 소리를 낸다 */
+const LOUDOK=!!navigator.audioSession&&(/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent)||QS.has('loud'));
+function audSes(){try{if(navigator.audioSession)navigator.audioSession.type=A.loud&&!A.mute?'playback':'auto'}catch(e){}}
 function snd(f,d=.09,type='triangle',v=.25,f2){const a=actx();if(!a)return;try{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2||f*.5,t+d);
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 function noise(d,freq,q,v,type){const a=actx();if(!a)return;try{
@@ -85,7 +92,7 @@ function drawMe(){
   const r=rec(A.name);$('myname').textContent=A.name||'이름 없음';
   $('myrate').textContent=fmt(rateOf(A.name));$('mywl').textContent=r?`${r.w||0}승 ${r.l||0}패 · 전적`:'전적 보기';
   $('face').replaceChildren(faceCv(A.name||'나',A.lk,64));
-  $('sound').textContent=A.mute?'소리 켜기':'소리 끄기';
+  $('sound').textContent=A.mute?'소리 켜기':'소리 끄기';$('loudbox').hidden=!LOUDOK||A.mute;$('loud').textContent=A.loud?'무음 모드에서도 소리 내기: 켜짐':'무음 모드에서도 소리 내기: 꺼짐';
   $('sty').replaceChildren(...Object.keys(STY).map(k=>{const b=el('button','',STY[k].n);b.append(el('small','',STY[k].d));
     b.setAttribute('aria-pressed',A.sty===k);b.onclick=()=>{A.sty=k;ls.set('sty',k);drawMe();pushLobby()};return b}));
 }
@@ -500,7 +507,8 @@ $('cstop').onclick=()=>arm2($('cstop'),'지금 끝내기',()=>{const c=A.cup;if(
 $('cdel').onclick=()=>arm2($('cdel'),'대회 지우기',()=>Net.cupSet(null).then(()=>{$('admmsg').textContent='대회를 지웠습니다.';admFill()},()=>{$('admmsg').textContent='지우지 못했습니다.'}));
 $('admout').onclick=()=>{try{sessionStorage.removeItem('wolchon-adm')}catch(e){}A.adm=false;$('admmsg').textContent='로그아웃했습니다.';drawAdm()};
 $('say').onsubmit=e=>{e.preventDefault();sayChat()};
-$('sound').onclick=()=>{A.mute=!A.mute;ls.set('mute',A.mute);drawMe();snd(700)};
+$('sound').onclick=()=>{A.mute=!A.mute;ls.set('mute',A.mute);audSes();drawMe();snd(700)};
+$('loud').onclick=()=>{A.loud=!A.loud;ls.set('loud',A.loud);audSes();drawMe();snd(700);setTimeout(()=>snd(1050),120)};audSes();
 $('face').onclick=()=>{A.lk=(A.lk+1)%1000;ls.set('lk',A.lk);drawMe();hero();pushLobby();drawWho();snd(700,.08)};
 $('myrec').onclick=()=>A.name?openRec(A.name):modal('namebox');$('recno').onclick=()=>modal(null);
 $('nmok').onclick=()=>{const v=$('nm').value.trim().replace(/\s+/g,' ').slice(0,8);if(!v)return $('nm').focus();
