@@ -47,7 +47,7 @@ Firebase Realtime Database `tennis-score-a3654` 의 `youngnam-open/` 아래입�
 
 | 자리 | 내용 |
 |---|---|
-| `lobby/` | 지금 접속한 사람과 상태(방, 경기, 관전). 접속이 끊기면 지워집니다 |
+| `lobby/` | 지금 접속한 사람과 상태(방, 경기, 관전, 관전 중 응원 한마디 `say`). 접속이 끊기면 지워집니다 |
 | `m/<경기>/` | 진행 중인 경기의 선수별 상태. 경기가 끝나면 지워집니다 |
 | `rank/` | 이름별 점수와 승패 |
 | `log/` | 전적(경기마다 한 줄) |
@@ -75,6 +75,7 @@ Python 3, Playwright(Chromium), Pillow가 필요합니다. 이 폴더에서 `pyt
 | `test/net.py` | 온라인 경기: 지연·끊김을 넣어도 양쪽 점수가 같은지 (`mock&lag=150&jit=120&drop=0.1`) |
 | `test/watch.py`, `test/wdisc.py`, `test/aud.py` | 관전, 관전 중 선수 이탈, 관중석 |
 | `test/rooms.py`, `test/chat.py`, `test/ident.py` | 방, 채팅, 같은 폰 재접속 |
+| `test/cheer.py` | 관전 응원: 관전자의 응원 단추·한마디가 선수와 다른 관전자 화면의 관중석에 말풍선으로 뜨고 5초 뒤 지워지는지 |
 | `test/dup.py` | 같은 이름으로 화면을 여러 개 열어도 한 사람으로 보이는지, 자기 화면끼리 붙지 않는지, 손 안 댄 화면이 자리 비움이 되는지 |
 | `test/cup.py` | 대회 만들기부터 우승자까지. 관리자 비밀번호는 `ADM_PW` 환경 변수로 줍니다 |
 | `test/snd.py`, `test/fx.py`, `test/burst2.py`, `test/lobby.py` | 소리 측정, 효과·스윙·첫 화면 그림 확인 |

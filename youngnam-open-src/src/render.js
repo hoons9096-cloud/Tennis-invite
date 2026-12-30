@@ -124,10 +124,10 @@ function pillText(c,s,x,y,size,bg,fg,al){c.font=`${size}px ${DH}`;const w=c.meas
   rr(c,x0,y-h/2,w,h,h/2);c.fillStyle=bg;c.fill();c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.fillText(s,x0+w/2,y+size*.06);return w}
 
 // 이름 풍선
-function balloon(c,s,x,y,fs,vw){
+function balloon(c,s,x,y,fs,vw,bg){bg=bg||'#fff';
   c.font=`${fs}px ${DH}`;const w=c.measureText(s).width+fs*.9,h=fs*1.5,bx=clamp(x,w/2+3,vw-w/2-3),lw=Math.max(1,fs*.11);
-  rr(c,bx-w/2,y-h,w,h,h*.45);c.fillStyle='#fff';c.fill();c.lineWidth=lw;c.strokeStyle=INK;c.stroke();
-  c.beginPath();c.moveTo(x-fs*.3,y-lw*.6);c.lineTo(x,y+fs*.42);c.lineTo(x+fs*.3,y-lw*.6);c.closePath();c.fillStyle='#fff';c.fill();
+  rr(c,bx-w/2,y-h,w,h,h*.45);c.fillStyle=bg;c.fill();c.lineWidth=lw;c.strokeStyle=INK;c.stroke();
+  c.beginPath();c.moveTo(x-fs*.3,y-lw*.6);c.lineTo(x,y+fs*.42);c.lineTo(x+fs*.3,y-lw*.6);c.closePath();c.fillStyle=bg;c.fill();
   c.beginPath();c.moveTo(x-fs*.3,y);c.lineTo(x,y+fs*.42);c.lineTo(x+fs*.3,y);c.stroke();
   c.fillStyle=INK;c.textAlign='center';c.textBaseline='middle';c.fillText(s,bx,y-h/2+fs*.06);
 }
@@ -175,7 +175,9 @@ function scene(c,V,t){
     for(let i=0;i<n;i++){const a=M.audL[i],sp=SPOT[i];items.push({y:sp[1]+(sp[2]>.5?-.01:0),f(){ // 의자에 앉아 있다가 점수가 나면 들썩인다
       const q=P(V.F*sp[0],V.F*sp[1],sp[2]),u=q[2]*CS*SS,j=cheer?Math.abs(Math.sin(t*9+i*1.7))*.1:0;
       drawChar(c,q[0],q[1]+u*.44,u,a.L||(a.L=mkLook(a.n,a.lk)),{back:false,hd:-1,face:cheer?'happy':'idle',gaze:sp[0]>0?-.8:.8,noR:true,sit:true,j});
-      balloon(c,a.n+(i===n-1&&more>0?` 외 ${more}명`:''),q[0],q[1]-u*(1.42+j),clamp(u*.4,10,13),V.vw)}})}}
+      const fn=clamp(u*.4,10,13),by=q[1]-u*(1.42+j);balloon(c,a.n+(i===n-1&&more>0?` 외 ${more}명`:''),q[0],by,fn,V.vw);
+      if(a.txt&&t-a.sat<4.6){const z=t-a.sat,fs=clamp(u*.56,14,19)*(z<.14?.55+.45*z/.14:1); // 한마디: 이름 위에 노란 말풍선으로 떴다가 사라진다
+        c.globalAlpha=z>4.1?Math.max(0,1-(z-4.1)/.5):1;balloon(c,a.txt,q[0],by-fn*1.5-fs*.5,fs,V.vw,LIME);c.globalAlpha=1}}})}}
   items.push({y:0,f(){c.drawImage(V.net.cv,V.net.x,V.net.y,V.net.w,V.net.h)}});
   if(B)items.push({y:V.F*B.y,f(){
     const r=ballR(bp[2]),tr=M.rt;
@@ -256,7 +258,7 @@ const PADBOT=+new URLSearchParams(location.search).get('pb')||104;
 function rsize(){
   DPR=Math.min(devicePixelRatio||1,2);RW=innerWidth;RH=innerHeight;rc.width=Math.round(RW*DPR);rc.height=Math.round(RH*DPR);
   const h=Math.floor(RH/2);
-  VIEWS=M.mode==='duel'?[mkView(0,0,RH-h,RW,h,false,{top:38,bot:6,wx:6.2,nearY:HL+3.1}),mkView(1,0,0,RW,h,true,{top:38,bot:6,wx:6.2,nearY:HL+3.1})]:[mkView(M.me,0,0,RW,RH,false,{top:58,bot:M.p[M.me].pad?PADBOT:14,wx:6.4,crowd:!(M.mode==='net'||M.mode==='watch')})]; // 단추 조작일 때는 아래에 조작판 자리를 남긴다
+  VIEWS=M.mode==='duel'?[mkView(0,0,RH-h,RW,h,false,{top:38,bot:6,wx:6.2,nearY:HL+3.1}),mkView(1,0,0,RW,h,true,{top:38,bot:6,wx:6.2,nearY:HL+3.1})]:[mkView(M.me,0,0,RW,RH,false,{top:58,bot:M.p[M.me].pad?PADBOT:M.mode==='watch'?112:14,wx:6.4,crowd:!(M.mode==='net'||M.mode==='watch')})]; // 단추 조작일 때는 아래에 조작판 자리를 남긴다
   for(const f of M.fx)f.m=false;
 }
 function draw(){

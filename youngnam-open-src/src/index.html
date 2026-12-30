@@ -198,7 +198,7 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
     <dt>드롭·로브</dt><dd>앞으로 뛰면서 치면 드롭, 뒤로 물러나면서 치면 로브입니다.</dd>
     <dt>방</dt><dd>방을 만들어 기다리거나, 방 목록에서 골라 들어갑니다. 경기 중인 방은 관전할 수 있습니다.</dd>
     <dt>전적</dt><dd>랭킹이나 접속자 명단에서 사람을 누르면 그 사람이 누구와 붙어 어떻게 됐는지 나옵니다.</dd>
-    <dt>관전</dt><dd>경기 중인 사람 옆의 관전을 누르면 그 경기를 봅니다. 보는 사람은 코트 옆 관중석에 앉고 머리 위에 이름이 뜹니다.</dd></dl>
+    <dt>관전</dt><dd>경기 중인 사람 옆의 관전을 누르면 그 경기를 봅니다. 보는 사람은 코트 옆 관중석에 앉고 머리 위에 이름이 뜹니다. 아래 응원 단추를 누르거나 한마디를 쓰면 내 자리 위에 말풍선으로 떠서 선수와 다른 관중이 봅니다.</dd></dl>
       <p id="foot">온라인 경기는 7점 승부입니다. 점수가 높은 상대를 이기면 더 많이 오르고, 낮은 상대에게 지면 더 많이 내려갑니다. 도중에 나가거나 포기하면 패배입니다.</p>
       <button id="share">카톡방에 게임 주소 알리기</button>
       <div id="morebtn"><button id="sound"></button><button id="admlink">관리자</button></div>
@@ -233,6 +233,14 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
 #shots button[data-k="스핀"]{border-color:var(--ball)}#shots button[data-k="로브"]{border-color:#8fd0ff}#shots button[data-k="드롭"]{border-color:var(--soft)}
 #kb{border-color:#ff9a4a !important;background:conic-gradient(from 0deg,rgba(255,138,42,.95) var(--g,0%),rgba(43,22,17,.8) 0) !important}
 #kb.full{background:#ff8a2a !important;color:var(--ink) !important;border-color:#fff !important}
+/* 관전 응원 */
+#cheer{position:fixed;inset:auto 0 0 0;display:grid;gap:6px;padding:26px 8px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(rgba(43,22,17,0),rgba(43,22,17,.62) 40%)}
+#chq{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#chq::-webkit-scrollbar{display:none}
+#chq button{flex:none;min-height:42px;font-size:18px;padding:4px 13px;border-radius:21px;background:#fff;border:2px solid var(--ink)}
+#chq button:active{background:var(--ball)}
+#chf{display:flex;gap:6px}
+#cht{flex:1;min-width:0;height:44px;font:500 16px 'Noto Sans KR',sans-serif;color:var(--ink);padding:0 12px;border:2px solid var(--ink);border-radius:12px;background:#fff}
+#chf button{flex:none;min-height:44px;font-size:18px;padding:4px 14px;background:var(--ball)}
 .modal{position:fixed;left:50%;bottom:0;translate:-50% 0;width:min(100%,620px);max-height:90%;overflow-y:auto;background:#fff;border-radius:24px 24px 0 0;padding:22px 18px 26px;box-shadow:0 -10px 0 rgba(43,22,17,.25)}
 .modal h2{font-size:28px;line-height:1.2;margin-bottom:12px}
 .modal .go{margin-top:16px}
@@ -250,6 +258,10 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
 <div id="pad" hidden>
   <div id="stz" aria-label="왼쪽 스틱: 선수 이동, 스윙 중에는 공 방향"><div id="stick"><span>이동</span><i></i></div></div>
   <div id="shots" role="group" aria-label="구질"><button data-k="로브">로브</button><button data-k="강타" id="kb">강타</button><button data-k="드롭">드롭</button><button data-k="스핀">스핀</button></div>
+</div>
+<div id="cheer" hidden>
+  <div id="chq" role="group" aria-label="응원"><button data-t="나이스!">나이스!</button><button data-t="파이팅!">파이팅!</button><button data-t="잘한다!">잘한다!</button><button data-t="우와!">우와!</button><button data-t="아깝다">아깝다</button><button data-t="한 점만 더!">한 점만 더!</button></div>
+  <form id="chf"><input id="cht" maxlength="14" placeholder="응원 한마디" autocomplete="off" enterkeyhint="send" aria-label="응원 한마디"><button>보내기</button></form>
 </div>
 <div id="veil" hidden></div>
 <section class="modal" id="namebox" hidden>

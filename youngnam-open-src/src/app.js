@@ -57,7 +57,7 @@ function sfx(k,p,sh){ // sh: 그 소리를 낸 샷. 종류(kd)와 자세 품질(
 let toastT;
 function toast(s,ms=2800){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms)}
 function modal(id){A.modal=id;for(const m of['namebox','ask','opt','pause','res','adm','rec','room'])$(m).hidden=m!==id;$('veil').hidden=!id}
-function view(v){A.view=v;$('lobby').hidden=$('hero').hidden=v!=='lobby';$('rally').hidden=$('bar').hidden=v!=='court';$('pad').hidden=!(v==='court'&&M&&M.p[M.me]&&M.p[M.me].pad)}
+function view(v){A.view=v;$('lobby').hidden=$('hero').hidden=v!=='lobby';$('rally').hidden=$('bar').hidden=v!=='court';$('pad').hidden=!(v==='court'&&M&&M.p[M.me]&&M.p[M.me].pad);$('cheer').hidden=!(v==='court'&&A.game==='watch')}
 
 /* 같은 이름은 한 사람으로 본다. 화면(탭·기기)을 여러 개 열면 줄이 그만큼 올라오므로 이름마다 하나만 고른다:
    경기 중 > 방 > 관전 > 대기실 > 자리 비움 순, 같으면 최근에 손댄 화면, 그래도 같으면 나중에 연 화면 */
@@ -79,7 +79,7 @@ setInterval(()=>{const q=Date.now()-actAt;
 function pushLobby(){
   Net.lobbySet({nm:A.name||null,r:rateOf(A.name),sy:A.sty,lk:A.lk,st:A.st==='idle'&&(A.dorm||document.hidden)?'away':A.st,a:A.a||null,vs:A.vs,ans:A.ans,sc:A.st==='play'?A.sc||null:null,
     rm:A.st==='seek'&&A.room?{t:A.room.t||null,q:A.room.q?1:null}:null,mid:A.st==='play'?A.mid||null:null,op:A.st==='play'&&A.opp?A.opp.id:null,wm:A.st==='watch'?A.wj||null:null,
-    inv:A.inv?{to:A.inv.to,mid:A.inv.mid,c:A.inv.c,rs:A.inv.rs,cu:A.inv.cu||null}:null});
+    inv:A.inv?{to:A.inv.to,mid:A.inv.mid,c:A.inv.c,rs:A.inv.rs,cu:A.inv.cu||null}:null,say:A.st==='watch'&&A.say?{t:A.say.t,n:A.say.n}:null});
 }
 function drawMe(){
   const r=rec(A.name);$('myname').textContent=A.name||'이름 없음';
@@ -188,7 +188,7 @@ function court(msg,btn,a,b){
   view('court');rsize();last=performance.now();requestAnimationFrame(loop);
 }
 function toLobby(){
-  if(M&&M.net)netLeave(true);M=null;A.game='';A.room=null;pt.clear();keys.clear();A.wj=null;if(A.wch){A.wch.leave();A.wch=null}
+  if(M&&M.net)netLeave(true);M=null;A.game='';A.room=null;A.say=null;clearTimeout(chT);pt.clear();keys.clear();A.wj=null;if(A.wch){A.wch.leave();A.wch=null}
   if(A.st!=='idle'||A.vs||A.ans){A.st='idle';A.vs=null;A.ans=null}
   modal(A.name?null:'namebox');view('lobby');pushLobby();drawWho();drawRooms();drawRank();drawMe();drawChat();
 }
@@ -342,8 +342,12 @@ function arm2(btn,label,fn){ // 되돌리기 어려운 단추는 두 번 눌러�
 /* 이 경기를 보고 있는 사람들. 선수와 관전자 화면 위쪽에 이름으로 보인다 */
 function audience(){
   const mid=A.game==='net'?A.mid:A.game==='watch'?A.wj:null;if(!M||!mid)return;
-  const sn=new Set(),L=A.peers.filter(p=>p.s&&p.s.st==='watch'&&p.s.wm===mid&&p.s.nm).map(p=>({n:String(p.s.nm).slice(0,8),lk:p.s.lk|0})).filter(a=>!sn.has(a.n)&&sn.add(a.n)).sort((a,b)=>a.n<b.n?-1:1),l=L.map(a=>a.n),old=M.aud;M.aud=l;
-  M.audL=L.map(a=>(M.audL||[]).find(o=>o.n===a.n&&o.lk===a.lk)||a); // 같은 사람은 모습을 그대로 둔다
+  const by=new Map();for(const p of A.peers){if(!p.s||p.s.st!=='watch'||p.s.wm!==mid||!p.s.nm)continue; // 같은 이름은 한 자리. 한마디는 어느 화면에서 했든 받는다
+    const n=String(p.s.nm).slice(0,8),sy=p.s.say&&p.s.say.t?p.s.say:null,o=by.get(n);if(!o)by.set(n,{n,lk:p.s.lk|0,say:sy});else if(sy&&!o.say)o.say=sy}
+  const L=[...by.values()].sort((a,b)=>a.n<b.n?-1:1),l=L.map(a=>a.n),old=M.aud;M.aud=l;
+  M.audL=L.map(a=>{const o=(M.audL||[]).find(o=>o.n===a.n&&o.lk===a.lk)||{n:a.n,lk:a.lk}; // 같은 사람은 모습을 그대로 둔다
+    if(a.say){if(a.say.n!==o.sn){o.sn=a.say.n;o.txt=String(a.say.t).replace(/\s+/g,' ').slice(0,14);o.sat=perf();if(A.game==='net'&&M.over==null)snd(1040,.07,'sine',.1)}}else o.sn=null; // 새 한마디가 오면 말풍선을 띄운다
+    return o});
   if(A.game==='net'&&old&&M.over==null)for(const n of l)if(!old.includes(n)){toast(`${n} 님이 관전하러 왔습니다`);sfx('clap')}
 }
 /* 관전: 경기 중인 두 선수의 자료를 받아 같은 경기를 그린다 */
@@ -464,6 +468,16 @@ function padGauge(){const p=M&&M.p[M.me];if(!p||!p.pad)return;const g=Math.round
   for(const b of document.querySelectorAll('#shots button'))b.addEventListener('pointerdown',e=>{e.preventDefault();if(!M||A.view!=='court'||M.paused)return;padPress(M.me,b.dataset.k);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),130)});
   $('pad').addEventListener('contextmenu',e=>e.preventDefault());
   if(PAD)$('cpu').textContent='컴퓨터와 연습 · 단추 조작'}
+
+/* 관전 응원: 관전자가 한마디 하면 관중석 자기 자리 위에 말풍선으로 뜬다. 선수와 다른 관전자에게도 보인다 */
+let chT=0,chAt=0;
+function cheer(t){
+  t=String(t||'').trim().replace(/\s+/g,' ').slice(0,14);if(!t||A.game!=='watch'||!M)return;
+  const now=Date.now();if(now-chAt<800)return;chAt=now;A.say={t,n:now%1e9};pushLobby();
+  clearTimeout(chT);chT=setTimeout(()=>{A.say=null;pushLobby()},5000); // 말풍선이 진 뒤에는 지워서, 나중에 들어온 사람에게 묵은 말이 뜨지 않게 한다
+}
+for(const b of document.querySelectorAll('#chq button'))b.onclick=()=>cheer(b.dataset.t);
+$('chf').onsubmit=e=>{e.preventDefault();cheer($('cht').value);$('cht').value='';$('cht').blur()};
 
 function hero(){
   const W=innerWidth,hh=Math.max(190,Math.round(innerHeight*.28));$('hero').style.height=hh+'px';document.querySelector('#lobby header').style.height=hh-22+'px';
