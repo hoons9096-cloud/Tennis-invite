@@ -5,6 +5,18 @@
 <title>영남 오픈</title>
 <meta name="claude:search" content="온라인 테니스 대전 게임. 대기실에 지금 접속한 사람 명단이 보이고, 코트에 두 사람이 들어오면 바로 경기가 시작되며, 결과는 점수 랭킹에 쌓인다. 선수 뒤에서 내려다보는 입체 클레이 코트에서 큰 머리 캐릭터를 손가락으로 움직여 랠리한다. 컴퓨터와 연습, 한 폰으로 둘이 하는 대결도 있다. Online multiplayer tennis with lobby, matchmaking, ladder ranking and chibi avatars.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="영남테니스클럽">
+<meta property="og:title" content="영남 오픈 · 온라인 테니스 대전">
+<meta property="og:description" content="방을 만들고 골라 들어가 한 판. 관전, 채팅, 랭킹, 대회까지 폰으로 즐기는 영남테니스클럽 게임입니다.">
+<meta property="og:image" content="https://hoons9096-cloud.github.io/Tennis-invite/youngnam-open.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://hoons9096-cloud.github.io/Tennis-invite/youngnam-open.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#b9502c">
+<link rel="icon" type="image/png" href="https://hoons9096-cloud.github.io/Tennis-invite/youngnam-icon.png">
+<link rel="apple-touch-icon" href="https://hoons9096-cloud.github.io/Tennis-invite/youngnam-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@500;700&display=swap">
 <style>
 :root{--ink:#2b1611;--clay:#b9502c;--ball:#dff02a;--mute:#6f5148;--soft:#f6e6de;--green:#1f4d3b}
@@ -71,6 +83,7 @@ canvas{display:block}
 #rooms button{font-size:20px;min-height:48px;background:var(--ball)}
 #rooms button.off{background:var(--soft)}
 #rooms span.done{font-size:14px;color:var(--mute);text-align:right;line-height:1.2}
+#cupbox button.share{width:100%;min-height:46px;margin-top:8px;font-size:19px;background:var(--ball);color:var(--ink)}
 #cupbox details{margin-top:6px}
 #cupbox summary{font-weight:700;font-size:16px;min-height:36px;display:flex;align-items:center;cursor:pointer;text-decoration:underline}
 #cupbox ul{margin:0 0 4px;padding-left:18px;font-size:15px;line-height:1.5}
@@ -117,6 +130,7 @@ canvas{display:block}
 #solo{margin-top:0}#solo button{font-size:20px}
 #msgs{max-height:44vh}
 #foot{color:var(--mute);font-size:15px;line-height:1.5;margin-top:14px}
+#share{width:100%;margin-top:14px;font-size:20px;background:var(--ball)}
 #morebtn{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
 #sound{font-size:18px;min-height:48px}
 #tabs{flex:none;width:min(100%,620px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:0;background:#fff;border-top:2px solid var(--soft);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
@@ -185,6 +199,7 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
     <dt>전적</dt><dd>랭킹이나 접속자 명단에서 사람을 누르면 그 사람이 누구와 붙어 어떻게 됐는지 나옵니다.</dd>
     <dt>관전</dt><dd>경기 중인 사람 옆의 관전을 누르면 그 경기를 봅니다. 보는 사람은 코트 옆 관중석에 앉고 머리 위에 이름이 뜹니다.</dd></dl>
       <p id="foot">온라인 경기는 7점 승부입니다. 점수가 높은 상대를 이기면 더 많이 오르고, 낮은 상대에게 지면 더 많이 내려갑니다. 도중에 나가거나 포기하면 패배입니다.</p>
+      <button id="share">카톡방에 게임 주소 알리기</button>
       <div id="morebtn"><button id="sound"></button><button id="admlink">관리자</button></div>
     </section>
   </div>
@@ -1355,6 +1370,15 @@ function drawRec(){
     rt.append(el('small','',sg(d)+(x.cu&&Array.isArray(x.cd)?` · 대회 ${sg(+x.cd[i]||0)}`:'')));li.append(faceCv(o,or?or.lk|0:0,36),dv,rt);return li}));
   if(!l.length)$('recl').append(el('li','empty',online()?'아직 온라인 경기 기록이 없습니다.':'온라인에 연결되면 전적이 보입니다.'));
 }
+/* 카톡방에 알리기: 대회 중이면 대회 이름과 기간이 글에 들어간다. 주소 미리보기(그림·제목)는 페이지에 고정된 것이 뜬다 */
+const SITE='https://hoons9096-cloud.github.io/Tennis-invite/youngnam-open.html';
+function shareText(){const c=A.cup,st=cupSt();
+  return st==='on'?`[${c.name}] 진행 중! ${fmtD(c.end)}까지입니다. 영남 오픈에서 한 판 붙어요.`:st==='before'?`[${c.name}] ${fmtD(c.start)}에 시작합니다. 영남 오픈에서 미리 몸 풀어 두세요.`:'영남 오픈 온라인 테니스 대전. 방 만들고 한 판 해요.'}
+async function shareSite(){
+  const text=shareText(),title=cupOn()?A.cup.name:TITLE;
+  try{if(navigator.share){await navigator.share({title,text,url:SITE});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text+'\n'+SITE);toast('글과 주소를 복사했습니다. 카톡방에 붙여 넣으세요',3500)}catch(e){toast('공유하지 못했습니다. 주소를 직접 복사해 주세요',3500)}
+}
 /* 대회 알림판, 제목, 관리자 설정 */
 let cupSeen='';
 function drawCup(){
@@ -1372,6 +1396,7 @@ function drawCup(){
   for(const t of[`기간: ${fmtD(c.start)}부터 ${fmtD(c.end)}까지`,'같은 상대와는 한 번만 경기합니다. 온라인 경기는 모두 대회 경기로 셉니다.',`점수: ${scTxt(c.sc)}`+(c.sc.m==='fix'?'. 포기하거나 기권으로 지면 0점입니다.':'. 점수가 높은 상대를 이기면 더 많이 받습니다.'),
     '포기하거나 연결이 끊기면 패배이고, 그 상대와 다시 붙을 수 없습니다.',c.mn?`${c.mn}경기 이상 해야 우승 자격이 있습니다.`:'경기 수 제한은 없습니다.','점수가 같으면 승수가 많은 사람, 패가 적은 사람, 먼저 그 점수에 오른 사람 순입니다.'])ul.append(el('li','',t));
   dt.append(el('summary','','대회 규칙'),ul);ln.push(dt);
+  if(st!=='done'){const sb=el('button','share','카톡방에 대회 알리기');sb.onclick=shareSite;ln.push(sb)}
   box.replaceChildren(...ln);
 }
 function cupRefresh(){
@@ -1538,6 +1563,7 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
 $('rsel').onclick=e=>{const b=e.target.closest('button');if(b){A.rtab=b.dataset.r;drawRank()}};
 $('mkroom').onclick=()=>{if(!online())return toast('온라인에 연결되지 않았습니다');if(!A.name)return modal('namebox');$('rmt').value='';$('rmt').placeholder=`${A.name} 님의 방`;modal('room');$('rmt').focus()};
 $('rmok').onclick=()=>mkRoom($('rmt').value,0);$('rmno').onclick=()=>modal(null);$('rmt').onkeydown=e=>{if(e.key==='Enter')$('rmok').click()};
+$('share').onclick=shareSite;
 $('admlink').onclick=openAdm;$('admno').onclick=()=>modal(null);
 $('admlogin').onsubmit=e=>{e.preventDefault();admLogin()};
 $('cmode').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){AF.m=b.dataset.m;drawAdm()}};
