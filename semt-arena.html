@@ -172,7 +172,7 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
 <div id="online10"><div id="cupbox" hidden></div><div id="play"><button class="go" id="enter">온라인 단식</button><button id="mkroom">방 만들기</button></div><details id="lobbyRooms"><summary>단식 방 목록 · 관전</summary><ul id="rooms"></ul><p id="shared">단식 랭킹과 대전은 S.E.M.T OPEN과 공유합니다.</p></details></div>
 <button id="joinArena">온라인 1대1 · 선수 등록</button>
 <details id="train10"><summary>다른 연습 · 조작 설정</summary><div class="two" id="solo"><button id="cpu">컴퓨터와 연습</button><button id="duel">한 폰으로 둘이</button></div>
-<label><input id="simple10" type="checkbox"> 한 손 모드</label><p>빈 곳을 끌어 이동하고, 공이 오면 자동으로 칩니다. 혼자 할 때는 터치하면 상대가 서브합니다. 연두색 원이 작아질 때 공이 튑니다.</p><label>이동 감도 <input type="range" min="80" max="180" step="10" id="sense10"><output id="sensVal"></output></label></details></div>
+<label><input id="simple10" type="checkbox"> 한 손 모드</label><p>빈 곳을 끌어 이동하고, 공이 오면 자동으로 칩니다. 혼자 할 때는 터치하면 상대가 서브합니다. 연두색 원이 작아질 때 공이 튑니다. 낮은 공에 팔을 뻗으면 슬라이스, 몸 앞에서 여유 있게 받으면 탑스핀이 나옵니다.</p><label>이동 감도 <input type="range" min="80" max="180" step="10" id="sense10"><output id="sensVal"></output></label></details></div>
 <div id="grow10" class="vpage" hidden>
 <div id="me">
         <button id="face" aria-label="내 캐릭터 모습 바꾸기"></button>
@@ -654,20 +654,29 @@ let CLK=()=>performance.now()/1000;
 let M=null;
 
 /* 공 궤적 */
+// Effective downward acceleration, rebound and horizontal retention by stroke.
+const flightModels=[
+  [GR,1,1],[GR*1.13,1.025,1.045],[GR*.91,.82,1.045],[GR*.96,.86,.94],[GR*.96,.73,.68]
+];
+function spinEnabled(){return M?.mode!=='net'||M.net?.g?.spin===1}
 function mkShot(by,x,y,z,lx,ly,v,ex){
+  const kind=ex?.kd,model=!spinEnabled()||ex?.sv?0:kind==='스핀'||kind==='탑스핀'?1:kind==='슬라이스'?2:kind==='발리'?3:kind==='드롭'?4:0;
+  const gravity=flightModels[model][0];
   let T=Math.max(.3,Math.hypot(lx-x,ly-y)/v);
-  if(y*ly<0)for(let k=0;k<70;k++){const tn=T*y/(y-ly);if(z+(GR/2*T*T-z)/T*tn-GR/2*tn*tn>NETZ+.15)break;T*=1.04}
+  if(y*ly<0)for(let k=0;k<70;k++){const tn=T*y/(y-ly);if(z+(gravity/2*T*T-z)/T*tn-gravity/2*tn*tn>NETZ+.15)break;T*=1.04}
+  if(model)ex={...ex,model};
   return Object.assign({k:'s',by,o:[r2(x),r2(y),r2(z)],l:[r2(lx),r2(ly)],T:r3(T)},ex);
 }
 function ballAt(sh,e){
-  const[x0,y0,z0]=sh.o,[lx,ly]=sh.l,T=sh.T,vx=(lx-x0)/T,vy=(ly-y0)/T,vz=(GR/2*T*T-z0)/T;
-  if(sh.net){const tn=T*y0/(y0-ly);if(e>=tn){const u=e-tn,zn=Math.min(NETZ-.12,Math.max(.1,z0+vz*tn-GR/2*tn*tn));
+  const [gravity,rebound,slide]=flightModels[sh.model]||flightModels[0],retention=(M?.surface?.speed??.7)*slide;
+  const[x0,y0,z0]=sh.o,[lx,ly]=sh.l,T=sh.T,vx=(lx-x0)/T,vy=(ly-y0)/T,vz=(gravity/2*T*T-z0)/T;
+  if(sh.net){const tn=T*y0/(y0-ly);if(e>=tn){const u=e-tn,zn=Math.min(NETZ-.12,Math.max(.1,z0+vz*tn-gravity/2*tn*tn));
     return{x:x0+vx*tn,y:Math.sign(y0)*Math.min(.8,.2+u),z:Math.max(0,zn-GR/2*u*u),b:0,net:u}}}
-  if(e<=T)return{x:x0+vx*e,y:y0+vy*e,z:Math.max(0,z0+vz*e-GR/2*e*e),b:0};
-  const v1=(M?.surface?.bounce??.76)*Math.abs(vz-GR*T),T2=2*v1/GR,u=e-T;
-  if(u<=T2)return{x:lx+(M?.surface?.speed??.7)*vx*u,y:ly+(M?.surface?.speed??.7)*vy*u,z:Math.max(0,v1*u-GR/2*u*u),b:1};
+  if(e<=T)return{x:x0+vx*e,y:y0+vy*e,z:Math.max(0,z0+vz*e-gravity/2*e*e),b:0};
+  const v1=(M?.surface?.bounce??.76)*rebound*Math.abs(vz-gravity*T),T2=2*v1/GR,u=e-T;
+  if(u<=T2)return{x:lx+retention*vx*u,y:ly+retention*vy*u,z:Math.max(0,v1*u-GR/2*u*u),b:1};
   const w=Math.min(u-T2,1.4),k=w-w*w/2.8,v2=.45*v1,h=u-T2<2*v2/GR?v2*(u-T2)-GR/2*(u-T2)**2:0;
-  return{x:lx+(M?.surface?.speed??.7)*vx*T2+.4*vx*k,y:ly+(M?.surface?.speed??.7)*vy*T2+.4*vy*k,z:Math.max(0,h),b:2};
+  return{x:lx+retention*vx*T2+.4*vx*k,y:ly+retention*vy*T2+.4*vy*k,z:Math.max(0,h),b:2};
 }
 const inCourt=sh=>{const d=-sgn(sh.by)*sh.l[1],x=sh.l[0];if(d<=0)return false;
   return sh.sv?d<=SV+.06&&x*sh.box>=-.06&&Math.abs(x)<=HW+.06:d<=HL+.06&&Math.abs(x)<=(HW)+.06};
@@ -845,6 +854,11 @@ function hit(i,B){
     const pe=vp?LV[p.ai].ue*PADAI.ue[p.ai]*(1+Math.min(M.rally,30)*PADAI.gr)*(PADAI.e0+PADAI.e1[p.ai]*mv)*(atk?.6:1):LV[p.ai].ue*(1+M.rally*.08)*(.6+.8*mv),r=Math.random();
     if(r<pe*.45)net=1;else if(r<pe){if(Math.random()<.5)d=rnd(12.3,13.5);else tx=(tx<0?-1:1)*rnd(4.5,5.3)}
   }else if(mv>.75&&ab>.6&&Math.random()<.16)net=1;
+  // Automatic choice depends only on contact and motion already controlled by the player.
+  if(spinEnabled()&&base&&!atNet&&!volley&&!net&&!kd){
+    if(B.z<1.05&&(ab>.52||mv>.52)){kd='슬라이스';v*=.96}
+    else if(ql===1&&B.z<1.65&&mv<.7&&fwd>=-.5)kd='탑스핀'
+  }
   author(mkShot(i,B.x,B.y,clamp(B.z,.5,2.4),clamp(tx,-5.3,5.3),-s*d,v,{kd,net,q:ql}));
 }
 /* 스틱과 구질 단추(시험 조작). 왼쪽 스틱으로 움직이고, 공이 올 때 오른쪽 단추를 누르면 그 구질로 스윙한다.
@@ -888,14 +902,15 @@ function fireArm(i){const p=M&&M.p[i];if(!p||M.ended||!p.loc||p.ai!=null||(p.fg|
 /* 받는 쪽이 공을 만날 자리. 못 받을 공(네트, 폴트, 아웃)이면 null */
 function meetAt(i){
   const p=M.p[i],sh=M.shot;if(!sh||sh.net||sh.flt||!inCourt(sh))return null;
-  const[x0,y0,z0]=sh.o,[lx,ly]=sh.l,T=sh.T,vx=(lx-x0)/T,vy=(ly-y0)/T,vz=(GR/2*T*T-z0)/T,v1=(M?.surface?.bounce??.76)*Math.abs(vz-GR*T);
+  const [gravity,rebound,slide]=flightModels[sh.model]||flightModels[0],retention=(M?.surface?.speed??.7)*slide;
+  const[x0,y0,z0]=sh.o,[lx,ly]=sh.l,T=sh.T,vx=(lx-x0)/T,vy=(ly-y0)/T,vz=(gravity/2*T*T-z0)/T,v1=(M?.surface?.bounce??.76)*rebound*Math.abs(vz-gravity*T);
   let u=v1/GR*1.1; // 튄 뒤 꼭대기를 막 지난 곳에서 받는다. 높이 튀는 공은 내려올 때, 그게 코트 밖이면 올라올 때 받는다
-  if(v1*v1/(2*GR)>3){const q=Math.sqrt(v1*v1-2*GR*2.9);u=(v1+q)/GR;if(Math.abs(ly+(M?.surface?.speed??.7)*vy*u)>14.6)u=(v1-q)/GR}
-  let x=lx+(M?.surface?.speed??.7)*vx*u,y=ly+(M?.surface?.speed??.7)*vy*u;
+  if(v1*v1/(2*GR)>3){const q=Math.sqrt(v1*v1-2*GR*2.9);u=(v1+q)/GR;if(Math.abs(ly+retention*vy*u)>14.6)u=(v1-q)/GR}
+  let x=lx+retention*vx*u,y=ly+retention*vy*u;
   const closing=i===1&&Number.isInteger(M.leg)&&p.plan&&Math.abs(p.plan.y)<5&&Math.abs(p.y)<9;
   if((Math.abs(p.y)<6||closing)&&!sh.sv&&T<1.5){
     const line=closing?sgn(i)*clamp(Math.abs(p.y)-1.45,3.8,6.8):p.y;
-    const tn=(line-y0)/vy,height=z0+vz*tn-GR/2*tn*tn;
+    const tn=(line-y0)/vy,height=z0+vz*tn-gravity/2*tn*tn;
     if(tn>0&&tn<T&&height>.28&&height<3.2){x=x0+vx*tn;y=line}
   }
   return[x,y];
@@ -1023,7 +1038,7 @@ function netOn(s){
   if(s.p){p.nx=s.p[0];p.ny=s.p[1]}
   if(s.q&&s.q[0]!==N.rq){N.rq=s.q[0];N.ch.set({a:[s.q[0],s.q[1],r3(perf())]})}
   if(s.a&&N.pt&&s.a[0]===N.pi){const t4=perf(),rtt=t4-s.a[1];N.pt=0;N.n++;if(!N.best||rtt<N.best.rtt)N.best={rtt,off:s.a[2]-(s.a[1]+t4)/2}}
-  if(s.ok)N.peerOk=true;if(s.g&&!N.g&&!N.host)N.g=s.g;if(s.ff)N.ff=true;if(s.gv)N.gv=true;if(s.bye)N.gone=true;
+  if(s.ok){N.peerOk=true;N.spinPeer=s.spin===1;}if(s.g&&!N.g&&!N.host)N.g=s.g;if(s.ff)N.ff=true;if(s.gv)N.gv=true;if(s.bye)N.gone=true;
   for(const ev of s.e||[])if(ev&&ev.n>N.rn){N.rn=ev.n;M.q.push(Object.assign({},ev,{rx:perf()}))}
 }
 function netEvent(ev){const N=M.net;N.evs.push(ev);if(N.evs.length>4)N.evs.shift();N.ch.set({e:N.evs.slice()})}
@@ -1035,8 +1050,8 @@ function netPump(){
   if(M.st==='pre'){
     if(!N.g){
       if(N.n<6&&t-N.ping>(N.pt?1.5:.25)){N.pi++;N.pt=r3(t);N.ping=t;N.ch.set({q:[N.pi,N.pt]})}
-      if(N.best&&N.n>=4&&!N.ok){N.ok=true;N.ch.set({ok:1})}
-      if(N.host&&N.ok&&N.peerOk){N.g={t0:r3(t+3.2),srv:Math.random()<.5?0:1,sp:M.sp};N.ch.set({g:N.g})}
+      if(N.best&&N.n>=4&&!N.ok){N.ok=true;N.ch.set({ok:1,spin:1})}
+      if(N.host&&N.ok&&N.peerOk){N.g={spin:N.spinPeer?1:0,t0:r3(t+3.2),srv:Math.random()<.5?0:1,sp:M.sp};N.ch.set({g:N.g})}
     }
     if(N.g&&N.best&&M.t0===Infinity){M.skew=N.host?0:N.best.off;M.t0=N.g.t0;M.srv=N.g.srv;M.sp=N.g.sp||M.sp;N.D=clamp(N.best.rtt/2+.07,.1,.5)}
     if(M.t0!==Infinity&&mclk()>=M.t0)newPoint(true);
@@ -1413,7 +1428,7 @@ function scene(c,V,t){
   if(B)items.push({y:V.F*B.y,f(){
     const r=ballR(bp[2]),tr=M.rt;
     const fire=M.shot&&M.shot.q===3&&!M.shot.net;
-    const hue=sh?.kd==='로브'?'182,151,255':sh?.kd==='드롭'?'93,255,218':sh?.q===2?'91,223,255':'236,250,90';
+    const hue=sh?.model===1?'154,246,117':sh?.model===2?'130,226,255':sh?.kd==='로브'?'182,151,255':sh?.kd==='드롭'?'93,255,218':sh?.q===2?'91,223,255':'236,250,90';
     if(M.surface?.night||sh?.q===2){
       const halo=c.createRadialGradient(bp[0],bp[1],0,bp[0],bp[1],r*3.2);
       halo.addColorStop(0,'rgba('+hue+',.68)');halo.addColorStop(1,'rgba('+hue+',0)');
@@ -1433,7 +1448,7 @@ function scene(c,V,t){
 
 
     if(fire){c.fillStyle='rgba(255,240,150,.55)';c.beginPath();c.arc(bp[0],bp[1],r*1.6,0,TAU);c.fill()}
-    drawBall(c,bp[0],bp[1],r,t*10)}});
+    drawBall(c,bp[0],bp[1],r,(td()-sh.t)*(sh.model===1?17:sh.model===2?-12:10))}});
   items.sort((a,b)=>a.y-b.y);for(const it of items)it.f();
   // 흙먼지, 타구 섬광
   for(const f of M.fx){const a=t-f.at;
@@ -1723,8 +1738,8 @@ function poseOf(V,i,q,u,t,front=false){
     const z=clamp(1+sw/(WIND/sp),0,1),k=[ps(PZ.s0,hd),ps(PZ.s1,hd),ps(PZ.s2,hd),ps(PZ.s3,hd),contactPose(V,q,u,hd,p.x+p.hx,p.y+p.hy,p.hz,true).P],T=[0,.3,.58,.82,1];
     let n=0;while(n<3&&z>T[n+1])n++;K=pmix(k[n],k[n+1],ez((z-T[n])/(T[n+1]-T[n])));S.face='focus'}
   else if(sw>=0&&sw<.62){ // 친 뒤: 타구 → 네트 쪽으로 뻗기 → 몸 앞을 지나 감아 올리기 → 준비 자세
-    const C=contactPose(V,q,u,hd,p.x+p.hx,p.y+p.hy,p.hz,p.oh),kd=p.kd,one=!p.oh&&(kd==='드롭'||kd==='로브'||kd==='발리'),d1=one?.13:.1,d2=one?d1:.29,
-      F=p.oh?ps(PZ.ofol,hd):side(kd==='드롭'?PZ.slice:kd==='로브'?PZ.lob:kd==='발리'?PZ.vfol:PZ.follow,C.sd),E=one?F:p.oh?ps(PZ.oext,hd):side(PZ.ext,C.sd);
+    const C=contactPose(V,q,u,hd,p.x+p.hx,p.y+p.hy,p.hz,p.oh),kd=p.kd,one=!p.oh&&(kd==='드롭'||kd==='슬라이스'||kd==='로브'||kd==='발리'),d1=one?.13:.1,d2=one?d1:.29,
+      F=p.oh?ps(PZ.ofol,hd):side(kd==='드롭'||kd==='슬라이스'?PZ.slice:kd==='로브'?PZ.lob:kd==='발리'?PZ.vfol:PZ.follow,C.sd),E=one?F:p.oh?ps(PZ.oext,hd):side(PZ.ext,C.sd);
     if(sw<d1)K=pmix(C.P,E,ez(sw/d1));else if(sw<d2)K=pmix(E,F,ez((sw-d1)/(d2-d1)));else{F.a=near(F.a,RD.a);K=pmix(F,RD,ez((sw-d2)/(.62-d2)))}
     if(['강타','스매시','퍼펙트','불꽃 샷'].includes(kd)){
       const thrust=Math.sin(clamp(sw/.34,0,1)*Math.PI);
@@ -1818,6 +1833,7 @@ function sfx(k,p,sh){ // sh: 그 소리를 낸 샷. 종류(kd)와 자세 품질(
     }
     if(q===3){click(3400,.2,.02);body(1250,520,.1,.4);snd(260,.09,'sine',.16,110);snd(420,.24,'sawtooth',.05,1500);noise(.2,2400,.9,.09)} // 불꽃 샷: 팡 하고 치솟는 소리
     else if(kd==='스매시'||kd==='강서브'){click(3600,.22,.018);body(1150,430,.1,.42);snd(200,.08,'sine',.18,90)} // 내리꽂는 소리
+    else if(kd==='슬라이스'){noise(.065,2850,1.1,.1);body(830,470,.055,.22,'sine')}
     else if(kd==='드롭'){noise(.06,1900,1.2,.15);body(760,560,.05,.2,'sine')}        // 스윽 깎는 소리
     else if(kd==='로브'){click(2400,.05);body(560,330,.12,.32,'sine')}                 // 통 하고 띄우는 소리
     else if(kd==='발리'){click(3000,.14,.008);body(1250,900,.04,.34)}                  // 짧게 탁
