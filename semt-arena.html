@@ -180,7 +180,7 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
         <button id="myrec" aria-label="내 점수와 전적 보기"><b id="myrate"></b><small id="mywl"></small></button>
       </div>
       <section id="career10"><small>PLAYER PASS</small><h2 id="lv10"></h2><progress id="xp10" max="100"></progress><p id="careerLine"></p><div id="prizes"></div></section>
-<section id="skills15"><small>선수 훈련</small><h2 id="title15"></h2><div id="tracks15"></div><p id="online15"></p><details><summary>숙련도 올리는 법</summary><p>단식 완주 시 에이스 1개, 퍼펙트 타구 1개, 6타 이상 랠리 승리 1회마다 해당 기록이 1씩 쌓입니다. 각 단계마다 25 XP를 받습니다. 숙련도와 칭호는 경기 능력에 영향을 주지 않습니다.</p></details></section><section id="season14"><small id="month14"></small><h2 id="record14"></h2><div id="numbers14"></div><div id="cup14"></div><details><summary>지난 시즌 · 개인 기록</summary><div id="archive14"></div><p>투어 완주 경기 기준 · 한국 시간 매월 1일 새 시즌</p></details></section><h3>라켓 컬렉션</h3><div id="racks10"></div><details id="locker"><summary>내 선수 꾸미기 <small>MY KIT</small></summary><div id="studio"><canvas width="260" height="260" id="model"></canvas><div><div id="kits"></div><button id="cut">헤어</button> <button id="cap">모자</button> <button id="resetKit">초기화</button></div></div><small>이 브라우저의 내 경기 화면에 적용됩니다.</small></details><h3>최근 경기</h3><div id="last10"></div><p>성장과 장비는 이 브라우저에 저장되며 경기 능력에 영향을 주지 않습니다.</p></div>
+<section id="panel16"><b id="month16"></b><div id="record16"></div><div id="series16"></div><small id="hint16"></small><div class="rule16">패한 상대와 다음 맞대결에서 이기면 +20 XP<br>매월 상대별 1회 · 한국 시간 기준 · 이 기기에 저장</div></section><section id="skills15"><small>선수 훈련</small><h2 id="title15"></h2><div id="style16"></div><div id="tracks15"></div><p id="online15"></p><details><summary>숙련도 올리는 법</summary><p>단식 완주 시 에이스 1개, 퍼펙트 타구 1개, 6타 이상 랠리 승리 1회마다 해당 기록이 1씩 쌓입니다. 각 단계마다 25 XP를 받습니다. 숙련도와 칭호는 경기 능력에 영향을 주지 않습니다.</p></details></section><section id="season14"><small id="month14"></small><h2 id="record14"></h2><div id="numbers14"></div><div id="cup14"></div><details><summary>지난 시즌 · 개인 기록</summary><div id="archive14"></div><p>투어 완주 경기 기준 · 한국 시간 매월 1일 새 시즌</p></details></section><h3>라켓 컬렉션</h3><div id="racks10"></div><details id="locker"><summary>내 선수 꾸미기 <small>MY KIT</small></summary><div id="studio"><canvas width="260" height="260" id="model"></canvas><div><div id="kits"></div><button id="cut">헤어</button> <button id="cap">모자</button> <button id="resetKit">초기화</button></div></div><small>이 브라우저의 내 경기 화면에 적용됩니다.</small></details><h3>최근 경기</h3><div id="last10"></div><p>성장과 장비는 이 브라우저에 저장되며 경기 능력에 영향을 주지 않습니다.</p></div>
 
 </section>
     <section id="whobox" hidden>
@@ -496,6 +496,16 @@ body.guest #online10,body.guest #me{display:none}
 
 #queue15{color:#365368;text-align:center;font:600 13px/1.5 system-ui;word-break:keep-all;margin:7px 0}
 #queue15:empty{display:none}
+#panel16{background:linear-gradient(115deg,#11273c,#105654);border-radius:18px;padding:16px;color:white;margin-top:12px;font:650 14px/1.6 system-ui}
+#month16,#series16 span{color:#dfff76}
+#month16{font-size:18px}
+#series16>div{display:flex;justify-content:space-between;border-top:1px solid #ffffff30;padding:7px 0;gap:4px}
+#series16 span{white-space:nowrap}
+#series16 b{overflow-wrap:anywhere}
+#record16{margin:5px 0 10px}
+#hint16,.rule16{font:500 12px/1.6 system-ui;color:#d1e9eb}
+.rule16{margin-top:8px}
+#style16{background:#d7f1e9;color:#125447;padding:8px;border-radius:10px;margin-bottom:12px;font:750 14px system-ui}
 #skills15{margin:12px 0;border:1px solid #cadce4;background:#f3f8fa;color:#122e43;padding:15px;border-radius:18px}
 #skills15 small{color:#15635a;font-weight:750}
 #skills15 h2{font:800 21px system-ui;margin:3px 0 14px}
@@ -2514,7 +2524,7 @@ function endNet(w,m){
   Net.logAdd(m.mid,{a:m.names[0],b:m.names[1],w,s:m.pts.slice(),t:Net.now(),h:m.how==='gaveup'||m.how==='conceded'?'g':m.how?'f':'',d:da,cu:cu?(A.cup&&A.cup.id===cu.id?A.cup.name:'대회'):null,cd}); // 전적
   const why={forfeit:'상대가 나가서 이겼습니다',lost:'연결이 끊겨 기권패가 되었습니다',gaveup:'경기를 포기했습니다',conceded:'상대가 포기해서 이겼습니다'}[m.how];
   $('rnote').textContent=(why?why+'\n':'')+`내 점수 ${fmt(old)} → ${fmt(old+dl[me])} (${sg(dl[me])})`+cline;
-  stats(m);$('rnext').hidden=!!cu;$('rnext').textContent='한 판 더 신청';modal('res');if(w===me)[600,760,960].forEach((f,i)=>setTimeout(()=>snd(f,.2),i*140));
+  stats(m);if(m.series16)$('rnote').textContent+='\n'+m.series16;$('rnext').hidden=!!cu;$('rnext').textContent=w===me||m.how?'한 판 더 신청':'설욕전 신청';modal('res');if(w===me)[600,760,960].forEach((f,i)=>setTimeout(()=>snd(f,.2),i*140));
   if(AUTO!=null)setTimeout(()=>{if(A.modal==='res'){toLobby();setTimeout(()=>A.view==='lobby'&&A.st==='idle'&&enter(),400+Math.random()*600)}},900);
 }
 
@@ -2951,7 +2961,41 @@ function train15(m){
  m.training15=bonus?' · '+notice.join(' · ')+' +'+bonus+' XP 포함':gains[best]?' · '+drills15[best][1]+' +'+gains[best]:'';
  return bonus
 }
+function season16(now){
+ const month=date14(now).month;
+ return pass10.net16?.month===month?pass10.net16:{month,n:0,w:0,run:0,best:0,vs:{}}
+}
+function finish16(m,now){
+ const i=m.me,win=m.winner===i;
+ const recent=pass10.form16??=[];
+ recent.unshift([m.stat.ace[i],m.stat.perfect[i],m.tape.filter(r=>r.count>=6&&r.winner===i).length]);
+ recent.length=Math.min(5,recent.length);
+ if(m.mode!=='net')return 0;
+ const s=pass10.net16=season16(now),name=m.names[1-i];
+ const r=s.vs[key(name)]??={name,w:0,n:0,form:[]};
+ const revenge=win&&r.form[0]==='패'&&!r.paid;
+ r.n++;s.n++;if(win){r.w++;s.w++;s.run++}else s.run=0;
+ s.best=Math.max(s.best,s.run);
+ r.form=[win?'승':'패',...r.form.slice(0,4)];r.order=s.n;
+ if(revenge)r.paid=true;
+ m.series16='이번 달 맞대결 '+r.w+'승 '+(r.n-r.w)+'패'+(revenge?' · 설욕 성공 +20 XP':!win&&!r.paid?' · 다음 맞대결 승리 시 +20 XP':'');
+ return revenge?20:0
+}
+function card16(){
+ const recent=pass10.form16||[],s=season16(),vs=Object.values(s.vs).sort((a,b)=>b.order-a.order);
+ const scores=[2,5,3].map((d,i)=>recent.reduce((a,v)=>a+v[i],0)/d);
+ const high=Math.max(...scores),k=scores.indexOf(high);
+ const style=!high?'스타일 분석 중':scores.filter(v=>v>=high*.8).length>1?'올라운더':['서브 공격형','정밀 타격형','랠리 수비형'][k];
+ $('style16').textContent=style+' · '+(recent.length?'최근 '+recent.length+'경기':'첫 경기를 완주하세요');
+ $('month16').textContent=Number(s.month.slice(5))+'월 온라인 단식';
+ $('record16').textContent=s.n?s.w+'승 '+(s.n-s.w)+'패  ·  승률 '+Math.round(100*s.w/s.n)+'%  ·  최고 '+s.best+'연승':'첫 온라인 경기를 완주하면 전적이 쌓여요.';
+ $('series16').replaceChildren(...vs.slice(0,3).map(r=>{
+ const row=el('div');row.append(el('b','',r.name+'  '+r.w+'승 '+(r.n-r.w)+'패'),el('span','',r.form.join(' ')));return row
+ }));
+ $('hint16').textContent=vs.length?'최근 상대 3명 · 왼쪽이 최신 결과':'';
+}
 function skills15(){
+ card16();
  const values=pass10.skills||[0,0,0],levels=values.map((n,i)=>tier15(i,n));
  const lead=levels.indexOf(Math.max(...levels)),rank=levels[lead];
  $('title15').textContent=rank===5?drills15[lead][3]:rank?drills15[lead][0]+' 특화 · '+rank+'단계':'첫 칭호에 도전하세요';
@@ -2983,7 +3027,7 @@ function progress10(){
 function reward10(m){
  $('exp10').textContent='';
  if(m.paid||m.mode==='duel'||m.mode==='watch'||m.how||m.winner==null||!m.ended)return;
- m.paid=true;const win=m.winner===m.me,lv=level10(),bonus=finish14(m),xp=20+bonus+train15(m)+(win?20:0)+(m.stat.long>=10?5:0)+(m.leg===tour.clear&&win?20:0);
+ m.paid=true;const win=m.winner===m.me,lv=level10(),bonus=finish14(m),xp=20+bonus+finish16(m)+train15(m)+(win?20:0)+(m.stat.long>=10?5:0)+(m.leg===tour.clear&&win?20:0);
  const scores=m.len==='tb'?m.pts:m.gms;
  pass10.xp+=xp;pass10.history.unshift({mode:Number.isInteger(m.leg)?stages[m.leg][0]:m.mode==='net'?'단식':'연습',rival:m.names[1-m.me],win,score:scores[m.me]+'–'+scores[1-m.me],xp});
  pass10.history.length=Math.min(10,pass10.history.length);
@@ -3067,7 +3111,7 @@ progress10();
 /* 시작 */
 function boot(d){
   let daySeen=date14().day;
-  function refreshDay(){const key=date14().day;if(key!==daySeen){daySeen=key;daily14();season14()}}
+  function refreshDay(){const key=date14().day;if(key!==daySeen){daySeen=key;card16();daily14();season14()}}
   setInterval(refreshDay,30000);document.addEventListener('visibilitychange',refreshDay);
   if(d&&d.name&&!A.name)A.name=d.name;
   hero();if(document.fonts)document.fonts.ready.then(()=>{hero();if(M)rsize()});
