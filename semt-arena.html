@@ -165,7 +165,7 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
 <main id="lobby">
   <header><button id="snd" class="sndb"></button><h1>S.E.M.T <em>ARENA</em></h1><p id="conn" role="status">접속하는 중</p></header>
   <div id="sheet">
-    <section id="home"><article id="tourCard"><small id="tourLabel"></small><h2 id="tourName"></h2><p id="tourTip"></p><div id="legs"></div><button id="tourGo">투어 시작</button><footer id="tourRecord"></footer></article>
+    <section id="home"><article id="tourCard"><small id="tourLabel"></small><h2 id="tourName"></h2><p id="tourTip"></p><div id="legs"></div><button id="tourGo">투어 시작</button><footer id="tourRecord"></footer><div id="prizes"></div></article><details id="locker"><summary>내 선수 꾸미기 <small>MY KIT</small></summary><div id="studio"><canvas width="260" height="260" id="model"></canvas><div><div id="kits"></div><button id="cut">헤어</button> <button id="cap">모자</button> <button id="resetKit">초기화</button></div></div><small>이 브라우저의 내 경기 화면에 적용됩니다.</small></details>
       <div id="me">
         <button id="face" aria-label="내 캐릭터 모습 바꾸기"></button>
         <div id="meinfo"><b id="myname"></b><small>얼굴을 누르면 모습이 바뀝니다</small></div>
@@ -311,7 +311,7 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
 </section>
 <section class="modal" id="rec" hidden>
   <h2 id="rect"></h2>
-  <p id="recs"></p>
+  <p id="recs"></p><div id="rivals"></div>
   <ol id="recl"></ol>
   <button class="back" id="recno">닫기</button>
 </section>
@@ -344,7 +344,7 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
 </section>
 <section class="modal" id="res" hidden>
   <p id="rlab"></p><p class="big" id="rwin"></p><p id="rscore"></p><p id="rnote"></p>
-  <div id="stats"></div>
+  <div id="stats"></div><details id="review"><summary>코트 분석 · 포인트 다시 보기</summary><select aria-label="분석 화면 선택" id="pointList"></select><canvas id="diagram" width="640" height="352"></canvas><small id="reviewNote"></small> <button id="again">다시 보기</button></details>
   <button class="go" id="rnext"></button>
   <button class="back" id="rhome">대기실로</button>
 </section>
@@ -383,7 +383,27 @@ button.go small{font-size:13px}
 #guest{width:100%;margin-top:10px;background:#102037;color:white}
 #namebox #nmhint{font-size:14px}
 #stats{font-size:15px}
-</style><style>body.guest #home>:not(#tourCard,#solo,#joinArena),body.guest #tabs{display:none}#joinArena{display:none}body.guest #joinArena{display:block;width:100%;margin-top:12px}</style><script>
+</style><style>body.guest #home>:not(#tourCard,#solo,#joinArena,#locker),body.guest #tabs{display:none}#joinArena{display:none}body.guest #joinArena{display:block;width:100%;margin-top:12px}</style><style>
+body.guest #home #locker{display:block}
+#locker,#review,#rivals{border:1px solid #d7e2ed;border-radius:16px;background:#edf4fa;padding:12px;margin:10px 0;font:600 15px/1.5 system-ui;color:#102037}
+#rivals:empty{display:none}
+#locker summary,#review summary{cursor:pointer;font-weight:800}
+#locker small,#review small,#rivals small{color:#526782;font-size:12px}
+#studio{display:flex;align-items:center;margin:8px 0;gap:8px}
+#model{width:34%;max-width:144px;background:linear-gradient(140deg,#113450,#317b96);border-radius:12px}
+#studio button,#review button,#rivals button{padding:6px 8px;min-height:36px;font:700 13px system-ui;background:white;margin:2px}
+#kits{display:flex;flex-wrap:wrap}
+#kits button{width:30px;min-height:30px;border-radius:50%;border:3px solid white}
+#kits button[aria-pressed=true]{outline:2px solid #132f46}
+#rivals button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:4px}
+#review canvas{display:block;width:min(100%,320px);margin:8px auto;border-radius:12px}
+#review{text-align:center}
+#review select{max-width:95%;font:600 14px system-ui;padding:7px;border:1px solid #bfd2e2;border-radius:8px;background:white;color:#102037}
+#review button[aria-pressed=true]{background:#132f46;color:white}
+#prizes{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+#prizes span{font:600 12px system-ui;border-radius:8px;background:#ffffff15;padding:5px 8px;color:#b8cddd}
+#prizes .earned{color:#d4fa51;background:#d4fa511a}
+</style><script>
 /* 접속 계층. 어디서 열렸느냐에 따라 Firebase(공개 링크), Claude 방(아티팩트), 시험용 통로 중 하나를 쓴다.
    모두 같은 모양이다: 대기실에 내 상태 올리기, 접속자 목록 받기, 경기 방 드나들기, 랭킹 읽고 고치기. */
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -560,7 +580,7 @@ function newMatch(o){ // mode cpu|duel|net, names, styles, ai:[수준|null], loc
   const mk=i=>({energy:1,x:0,y:sgn(i)*12,tx:0,ty:sgn(i)*12,nx:0,ny:sgn(i)*12,vx:0,vy:0,sw:9,side:1,run:0,plan:null,hx:0,hy:0,hz:1,oh:false,kd:'',ax:0,sk:'',skt:0,skq:0,auto:null,
     st:STY[o.styles[i]]||STY.hit,ai:o.ai[i],loc:o.loc?o.loc[i]:true,pad:!!(o.pad&&o.pad[i])&&o.ai[i]==null}); // pad: 스틱과 구질 단추로 치는 사람
   M=Object.assign({len:'tb',sp:SPD.mid,me:0,mode:'cpu'},o,{p:[mk(0),mk(1)],pts:[0,0],gms:[0,0],tot:0,second:false,st:'pre',n:0,
-    shot:null,ball:null,rally:0,d:0,fx:[],msg:null,stat:{hits:[0,0],perfect:[0,0],fast:[0,0],ace:[0,0],win:[0,0],df:[0,0],long:0},why:{},q:[],lastW:null,due:false,walk:false,
+    frames:[],land:[],tape:[],sampleAt:-1,shot:null,ball:null,rally:0,d:0,fx:[],msg:null,stat:{hits:[0,0],perfect:[0,0],fast:[0,0],ace:[0,0],win:[0,0],df:[0,0],long:0},why:{},q:[],lastW:null,due:false,walk:false,
     ended:false,t0:perf(),skew:0,paused:false,srv:o.first??(Math.random()<.5?0:1)});
   if(o.mode!=='net')newPoint(true);
   return M;
@@ -608,7 +628,9 @@ function contact(){ // 라켓에 공이 맞는 순간
   sfx('hit',pw,sh);fxAdd({k:'h',x:sh.o[0],y:sh.o[1],z:sh.o[2],pw,kd:sh.kd||'',q:sh.q|0});
 }
 function say(a,b,dur,then){M.msg={a,b,at:perf(),end:perf()+dur,then}}
-function point(w,why){if(M.surface)for(const p of M.p)p.energy=Math.min(1,p.energy+.23);
+function point(w,why){
+  if(M.frames.length)M.tape.push({frames:M.frames,label:(M.tape.length+1)+'점째 · '+M.names[w]+' · '+why+' ('+M.rally+'타)'});
+  M.frames=[];M.sampleAt=-1;if(M.surface)for(const p of M.p)p.energy=Math.min(1,p.energy+.23);
   Object.assign(M,{st:'point',second:false,tot:M.tot+1,lastW:w,walk:false});M.pts[w]++;M.why[why]=(M.why[why]||0)+1;M.p.forEach(p=>p.plan=null);
   const good=why==='에이스'||why.endsWith('위너');
   if(why==='에이스')M.stat.ace[w]++;else if(good)M.stat.win[w]++;else if(why==='더블 폴트')M.stat.df[1-w]++;
@@ -747,7 +769,8 @@ function tick(dt){
   if(M.st!=='fly'&&M.st!=='fault'){if(M.shot)M.ball=ballAt(M.shot,Math.max(0,td()-M.shot.t));return}
   const sh=M.shot;if(M.due&&td()>=sh.t)contact();
   const e=Math.max(0,td()-sh.t),B=M.ball=ballAt(sh,e);
-  if(B.b>M.pb){if(M.pb===0){fxAdd({k:'b',x:sh.l[0],y:sh.l[1],s:1});sfx('bounce',clamp((Math.hypot(sh.l[0]-sh.o[0],sh.l[1]-sh.o[1])/sh.T-9)/15,0,1),sh)}else fxAdd({k:'b',x:B.x,y:B.y,s:.6});M.pb=B.b}
+  if(M.mode!=='watch'&&!M.due)recordFrame(M,B);
+  if(B.b>M.pb){if(M.pb===0){if(!sh.net&&!sh.flt&&inCourt(sh))M.land.push({i:sh.by,x:sh.l[0],y:sh.l[1],sv:!!sh.sv});fxAdd({k:'b',x:sh.l[0],y:sh.l[1],s:1});sfx('bounce',clamp((Math.hypot(sh.l[0]-sh.o[0],sh.l[1]-sh.o[1])/sh.T-9)/15,0,1),sh)}else fxAdd({k:'b',x:B.x,y:B.y,s:.6});M.pb=B.b}
   if(B.net!=null&&!M.netHit){M.netHit=true;sfx('net');fxAdd({k:'n',x:B.x,z:B.z})}
   if(M.st==='fault'){
     if(e>1){if(!M.second){M.second=true;M.st='fmsg';sfx('bad');say('폴트','세컨드 서브',1.2,newPoint)}
@@ -1147,7 +1170,7 @@ function drawHero(cv,W,H,name,lk){
   DPR=Math.min(devicePixelRatio||1,2);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
   const c=cv.getContext('2d'),V=mkView(0,0,0,W,H,false,{pitch:.33,R:22,ty:2,top:H*.34,nearY:HL-.5,wx:4.6,zoom:clamp(W/H/2.4,1,1.35)}),P=V.P;c.setTransform(DPR,0,0,DPR,0,0);c.drawImage(V.bg,0,0,W,H);
   const sOf=(K,o)=>Object.assign({K,tw:K.tw,c:K.c,j:K.j,lx:K.lx,fs:K.fs,str:K.str},o);
-  const who=[[mkLook('상대',5),-1.4,-9.6,sOf(act(PZ.ready,-1,-1),{back:false,hd:-1,face:'focus',gaze:.5})],null,[mkLook(name||'나',lk),1.5,9.4,sOf(act(PZ.follow,1,1),{back:true,hd:1,lean:.2})]];
+  const who=[[mkLook('상대',5),-1.4,-9.6,sOf(act(PZ.ready,-1,-1),{back:false,hd:-1,face:'focus',gaze:.5})],null,[dress(mkLook(name||'게스트',lk)),1.5,9.4,sOf(act(PZ.follow,1,1),{back:true,hd:1,lean:.2})]];
   const b=P(.2,2.6,1.5),g=P(.2,2.6,0);
   for(const w of who){if(!w){c.drawImage(V.net.cv,V.net.x,V.net.y,V.net.w,V.net.h);continue}
     const q=P(w[1],w[2],0),u=q[2]*CS;c.fillStyle='rgba(55,16,4,.3)';c.beginPath();c.ellipse(q[0]+u*.1,q[1]+u*.03,u*.46,u*.15,0,0,TAU);c.fill();drawChar(c,q[0],q[1],u,w[0],w[3])}
@@ -1536,12 +1559,12 @@ function mm(){
 
 /* 경기 시작과 끝 */
 function court(msg,btn,a,b){
-  const L=[mkLook(M.names[0],a),mkLook(M.names[1],b)];if(L[0].shirt===L[1].shirt)L[1].shirt=SHIRT[(SHIRT.indexOf(L[1].shirt)+1)%SHIRT.length];M.looks=L;
+  const L=[mkLook(M.names[0],a),mkLook(M.names[1],b)];if(M.mode!=="watch")dress(L[M.me]);if(L[0].shirt===L[1].shirt)L[1-M.me].shirt=SHIRT[(SHIRT.indexOf(L[1].shirt)+1)%SHIRT.length];M.looks=L;
   modal(null);$('barmsg').textContent=msg;$('barmsg').hidden=!msg;$('exit').textContent=btn;$('bar').className=M.mode==='duel'?'mid':'';
   view('court');rsize();last=performance.now();cancelAnimationFrame(arenaFrame);arenaFrame=requestAnimationFrame(loop);
 }
 function toLobby(){
-  if(M&&M.net)netLeave(true);M=null;A.game='';A.room=null;A.say=null;clearTimeout(chT);pt.clear();keys.clear();A.wj=null;if(A.wch){A.wch.leave();A.wch=null}
+  cancelAnimationFrame(replayFrame);if(M&&M.net)netLeave(true);M=null;A.game='';A.room=null;A.say=null;clearTimeout(chT);pt.clear();keys.clear();A.wj=null;if(A.wch){A.wch.leave();A.wch=null}
   if(A.st!=='idle'||A.vs||A.ans){A.st='idle';A.vs=null;A.ans=null}
   modal(A.name||document.body.classList.contains('guest')?null:'namebox');view('lobby');pushLobby();drawWho();drawRooms();drawRank();drawMe();drawChat();
 }
@@ -1596,7 +1619,7 @@ async function startNet(host,p,mid,rs,cu){
 }
 /* 전적: 누구와 붙어 어떻게 됐는지. 대회 경기는 대회 이름을 붙인다 */
 function openRec(n){A.recOf=n;drawRec();modal('rec')}
-function drawRec(){
+function drawRec(){rivals(A.recOf);
   const n=A.recOf,k=key(n),r=rec(n),cr=cupSt()!=='none'?crec(n):null,l=A.log.filter(x=>key(x.a)===k||key(x.b)===k).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,60);
   $('rect').textContent=`${n} 전적`;
   $('recs').textContent=`${fmt(r&&r.r||1000)}점 · ${r&&r.w||0}승 ${r&&r.l||0}패`+(cr?` · ${A.cup.name} ${fmt(cr.p||0)}점 ${cr.w||0}승 ${cr.l||0}패`:'');
@@ -1729,7 +1752,7 @@ function endWatch(w,m){
   $('rnote').textContent=m.how==='forfeit'?`${m.names[1-w]} 님이 나가서 끝났습니다`:m.how==='giveup'?`${m.names[1-w]} 님이 포기했습니다`:'';$('stats').replaceChildren();$('rnext').hidden=true;modal('res');
   if(QS.has('watch'))setTimeout(()=>A.modal==='res'&&toLobby(),1500);
 }
-function stats(m){
+function stats(m){reviewMatch(m);
   $('stats').replaceChildren(...[['',m.names[0],m.names[1]],['에이스',...m.stat.ace],['위너',...m.stat.win],['더블 폴트',...m.stat.df],['최고 서브 km/h',...m.stat.fast.map(v=>v||'–')],['퍼펙트',...m.stat.hits.map((v,i)=>v?Math.round(m.stat.perfect[i]*100/v)+'%':'–')],['이동 거리',...m.p.map(p=>Math.round(p.run)+' m')]]
     .flatMap(([k,a,b])=>[el(k?'span':'b','',a),el('span','',k),el(k?'span':'b','',b)]),el('span'),el('span','',`가장 긴 랠리 ${m.stat.long}`),el('span'));
 }
@@ -1738,7 +1761,8 @@ function endLocal(w,m){
   $('rlab').textContent='승리';$('rwin').textContent=m.names[w];$('rscore').textContent=`${sc[0]} : ${sc[1]}`;$('rnote').textContent='';
   stats(m);$('rnext').hidden=false;$('rnext').textContent='다시 하기';
   if(m.surface){
-    tour.played++;tour.long=Math.max(tour.long,m.stat.long);
+    tour.series??=[[],[],[]];tour.series[m.leg].unshift(w===0?'승':'패');tour.series[m.leg].length=Math.min(5,tour.series[m.leg].length);
+    tour.ace=(tour.ace||0)+m.stat.ace[0];tour.perfect=(tour.perfect||0)+m.stat.perfect[0];tour.played++;tour.long=Math.max(tour.long,m.stat.long);
     if(w===0){tour.won++;tour.clear=Math.max(tour.clear,m.leg+1)}
     leg=w===0&&m.leg<2?m.leg+1:m.leg;
     ls.set('arena-tour-v1',tour);tourMenu();
@@ -1867,11 +1891,11 @@ $('cdel').onclick=()=>arm2($('cdel'),'대회 지우기',()=>Net.cupSet(null).the
 $('admout').onclick=()=>{try{sessionStorage.removeItem('semt-adm')}catch(e){}A.adm=false;$('admmsg').textContent='로그아웃했습니다.';drawAdm()};
 $('say').onsubmit=e=>{e.preventDefault();sayChat()};
 $('snd').onclick=$('snd2').onclick=soundToggle;audSes();drawSnd();
-$('face').onclick=()=>{A.lk=(A.lk+1)%1000;ls.set('lk',A.lk);drawMe();hero();pushLobby();drawWho();snd(700,.08)};
+$('face').onclick=()=>{A.lk=(A.lk+1)%1000;ls.set('lk',A.lk);if($('locker').open)previewKit();drawMe();hero();pushLobby();drawWho();snd(700,.08)};
 $('myrec').onclick=()=>A.name?openRec(A.name):modal('namebox');$('recno').onclick=()=>modal(null);
 $('nmok').onclick=()=>{const v=$('nm').value.trim().replace(/\s+/g,' ').slice(0,8);if(!v)return $('nm').focus();
   const r=rec(v);if(r&&A.nmAsk!==v){A.nmAsk=v;$('nmhint').textContent=`${v} 이름으로 이미 기록이 있습니다(${fmt(r.r||1000)}점). 본인이 맞으면 한 번 더 누르세요.`;return} // 남의 이름을 실수로 쓰지 않게
-  document.body.classList.remove('guest');A.name=v;ls.set('name',v);modal(null);drawMe();hero();drawRank();pushLobby();drawWho()};
+  document.body.classList.remove('guest');A.name=v;ls.set('name',v);if($('locker').open)previewKit();modal(null);drawMe();hero();drawRank();pushLobby();drawWho()};
 $('nm').onkeydown=e=>{if(e.key==='Enter')$('nmok').click()};
 $('yes').onclick=()=>{const q=A.prompt,p=q&&A.peers.find(x=>x.id===q.id);if(p&&p.s.inv&&p.s.inv.mid===q.mid)accept(p,p.s.inv);else closeAsk()};
 $('no').onclick=()=>{const q=A.prompt;if(q){A.handled.add(q.mid);A.ans={to:q.id,mid:q.mid,ok:0};pushLobby()}closeAsk()};
@@ -1905,6 +1929,83 @@ function fitTitle(){const h=document.querySelector('#lobby h1'),b=$('snd');if(!h
   if(w>room&&room>80){const f=parseFloat(getComputedStyle(h).fontSize)*room/w;h.style.fontSize=f+'px';h.style.webkitTextStroke=Math.max(5,f*.18)+'px var(--ink)'}}
 const onSize=()=>{hero();fitTitle();if(M)rsize()};addEventListener('resize',onSize);addEventListener('orientationchange',()=>setTimeout(onSize,300));fitTitle();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTitle);
 
+const kit=ls.get('arena-kit',{}),jerseys=['#cefc44','#ee5943','#44baff','#fbfcff','#a690ff','#13284c'];
+function dress(l){
+ if(kit.color!=null){l.shirt=jerseys[kit.color];l.acc=l.cap=kit.color===5?jerseys[0]:l.shirt;l.shorts=kit.color===5?'#ffffff':'#102037'}
+ if(kit.hat!=null)l.hat=kit.hat;
+ if(kit.cut!=null)l.cut=kit.cut;
+ return l
+}
+function previewKit(){
+ const l=dress(mkLook(A.name||'게스트',A.lk)),c=$('model').getContext('2d');
+ c.clearRect(0,0,260,260);drawChar(c,128,226,103,l,{back:false,hd:1,face:'happy',gaze:0});
+ $('kits').replaceChildren(...jerseys.map((color,i)=>{
+ const b=el('button');b.style.background=color;b.setAttribute('aria-label',['라임','코랄','블루','화이트','라벤더','네이비'][i]);b.setAttribute('aria-pressed',kit.color===i);b.onclick=()=>saveKit({color:i});return b}));
+ $('cut').onclick=()=>saveKit({cut:(l.cut+1)%4});$('cap').onclick=()=>saveKit({hat:(l.hat+1)%4});
+}
+function saveKit(changes){Object.assign(kit,changes);ls.set('arena-kit',kit);previewKit();hero()}
+$('resetKit').onclick=()=>saveKit({color:null,cut:null,hat:null});
+$('locker').ontoggle=()=>{if($('locker').open)previewKit()};
+function rivals(n){
+ const box=$('rivals');box.replaceChildren();if(!A.name)return;
+ const my=key(A.name),all=key(n)===my,by=new Map();
+ for(const x of [...A.log].sort((a,b)=>b.t-a.t)){
+ const i=key(x.a)===my?0:key(x.b)===my?1:-1;if(i<0)continue;
+ const other=i?x.a:x.b,k=key(other);if(!all&&key(n)!==k)continue;
+ if(!by.has(k))by.set(k,{other,form:[],w:0});
+ const r=by.get(k);r.form.push(x.w===i?'승':'패');if(x.w===i)r.w++;
+ }
+ if(!by.size)return;
+ box.append(el('b','',all?'가장 많이 만난 라이벌':'나와의 맞대결'),el('small','',' · 저장된 경기 기준 / 최근 순'));
+ for(const r of [...by.values()].sort((a,b)=>b.form.length-a.form.length).slice(0,3)){
+ const b=el(all?'button':'div');b.append(el('span','',r.other+'  '+r.w+'승 '+(r.form.length-r.w)+'패'),el('small','',' '+r.form.slice(0,5).join(' ')));if(all)b.onclick=()=>openRec(r.other);box.append(b)
+ }
+}
+function recordFrame(m,b){
+ const time=td();if(time-m.sampleAt<.075)return;m.sampleAt=time;
+ m.frames.push([m.p[0].x,m.p[0].y,m.p[1].x,m.p[1].y,b.x,b.y,b.z]);
+ if(m.frames.length>800)m.frames.shift()
+}
+let replayFrame=0;
+function reviewMatch(m){
+ cancelAnimationFrame(replayFrame);
+ const box=$('review'),cv=$('diagram'),ctx=cv.getContext('2d'),list=$('pointList'),note=$('reviewNote');
+ box.open=false;box.hidden=false;list.replaceChildren();
+ const project=(x,y)=>[160+y*8,88-x*9];
+ function base(){
+ ctx.setTransform(2,0,0,2,0,0);ctx.fillStyle='#10273e';ctx.fillRect(0,0,320,176);
+ ctx.fillStyle=m.surface?.colors[1]||'#216799';ctx.fillRect(65,39,190,98);
+ ctx.strokeStyle='#d3e7f6';ctx.lineWidth=1;ctx.strokeRect(65,39,190,98);ctx.strokeRect(65,51,190,74);ctx.strokeRect(109,51,102,74);
+ ctx.beginPath();ctx.moveTo(109,88);ctx.lineTo(211,88);ctx.stroke();ctx.fillStyle='white';ctx.fillRect(159,34,2,108);
+ ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#d4fa51';ctx.fillText(m.names[0],245,22,120);ctx.fillStyle='#ffab90';ctx.fillText(m.names[1],75,22,120);
+ }
+ function dot(x,y,r,col){ctx.beginPath();ctx.arc(...project(x,y),r,0,Math.PI*2);ctx.fillStyle=col;ctx.fill()}
+ function render(){
+ cancelAnimationFrame(replayFrame);base();
+ const idx=Number(list.value);$('again').hidden=idx<0;
+ if(idx<0){
+ let total=0,deep=0;
+ for(const p of m.land){if(p.sv!==(idx===-2))continue;
+ dot(p.x,p.y,3,p.i?'#ffa88bdb':'#d4fa51db');
+ if(p.i===m.me){total++;if(Math.abs(p.y)>9)deep++}}
+ note.textContent=(idx===-2?'서브':'랠리')+' 첫 바운드 · '+m.names[m.me]+' '+total+'구'+(idx===-1?' / 깊이 9m 이상 '+deep+'구':'');return
+ }
+ const row=m.tape[idx];if(!row)return;
+ note.textContent='위에서 본 움직임 · 약 0.75배속';
+ const start=performance.now();
+ function play(now){
+ if(A.modal!=='res'||!box.open)return;
+ const j=Math.min(row.frames.length-1,Math.floor((now-start)/105)),f=row.frames[j];base();
+ for(let k=Math.max(0,j-7);k<j;k++){const u=row.frames[k];dot(u[4],u[5],1.8,'#ffffff70')}
+ dot(f[0],f[1],6,'#d4fa51');dot(f[2],f[3],6,'#ffab90');dot(f[4],f[5],3+Math.min(2,f[6]*.6),'white');
+ if(j+1<row.frames.length)replayFrame=requestAnimationFrame(play);else note.textContent=row.label;
+ }
+ play(start)
+ }
+ for(const [v,t] of [[-1,'랠리 착지 분포'],[-2,'서브 착지 분포'],...m.tape.map((r,i)=>[i,r.label])])list.add(new Option(t,v));
+ list.onchange=render;$('again').onclick=render;box.ontoggle=()=>{if(box.open)render();else cancelAnimationFrame(replayFrame)};
+}
+
 const legs=[
   {name:'클레이',rival:'루카',style:'wall',tip:'높게 튀는 공을 기다렸다가 빈 곳을 노리세요.',speed:.64,bounce:.82,colors:['#df9868','#cb6c42','#b85631']},
   {name:'하드',rival:'카이',style:'hit',tip:'강타에 대비해 중앙으로 빠르게 복귀하세요.',speed:.7,bounce:.76,colors:['#438ec2','#2167a0','#16497e']},
@@ -1914,6 +2015,7 @@ const tour=ls.get('arena-tour-v1',{clear:0,won:0,played:0,long:0});
 let leg=Math.min(2,tour.clear);
 function tourMenu(){
  const l=legs[leg];
+ $('prizes').replaceChildren(...[['첫 승',tour.won,1],['랠리 20타',tour.long,20],['에이스 5개',tour.ace||0,5],['퍼펙트 30회',tour.perfect||0,30]].map(([label,count,goal])=>el('span',count>=goal?'earned':'',count>=goal?'✓ '+label:label+' · '+count+'/'+goal)));
  $('tourLabel').textContent='SOLO TOUR   /   0'+(leg+1)+' OF 03';
  $('tourName').textContent=l.name+'  ·  '+l.rival+'  /  '+LV[leg].n;
  $('tourTip').textContent=l.tip+' 점수판 아래 체력은 멈추면 회복됩니다.';
@@ -1922,6 +2024,7 @@ function tourMenu(){
  }));
  $('tourGo').textContent=(leg<tour.clear?'다시 도전':'투어 시작')+'  ·  7점 승부';
  $('tourRecord').textContent=(tour.clear===3?'🏆 투어 챔피언':'코트 정복 '+tour.clear+'/3')+'  ·  '+tour.played+'전 '+tour.won+'승  ·  최장 랠리 '+tour.long+'타';
+ if(tour.series?.[leg]?.length)$('tourRecord').append(el('div','',l.rival+' 상대 최근 순  ·  '+tour.series[leg].join('  ')));
 }
 function startTour(){
  const l=legs[leg];A.game='cpu';
