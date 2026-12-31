@@ -547,7 +547,11 @@ $('rnext').onclick=()=>{
   if(p&&p.s.st!=='play')invite(p,1);else toast('상대가 대기실에 없습니다');
 };
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)touched();if(A.st==='idle')pushLobby();if(!document.hidden||!M)return;if(A.game==='warm')toLobby();else if(A.game!=='net'&&!M.paused&&!M.ended)$('exit').click()});
-addEventListener('resize',()=>{hero();if(M)rsize()});
+/* 제목이 길어 소리 단추에 닿으면 닿지 않을 만큼만 글씨를 줄인다 */
+function fitTitle(){const h=document.querySelector('#lobby h1'),b=$('snd');if(!h||$('lobby').hidden)return;h.style.fontSize='';h.style.webkitTextStroke='';
+  const r=document.createRange();r.selectNodeContents(h);const w=r.getBoundingClientRect().width,hr=h.getBoundingClientRect(),room=2*(b.getBoundingClientRect().left-(hr.left+hr.width/2))-20;
+  if(w>room&&room>80){const f=parseFloat(getComputedStyle(h).fontSize)*room/w;h.style.fontSize=f+'px';h.style.webkitTextStroke=Math.max(5,f*.18)+'px var(--ink)'}}
+addEventListener('resize',()=>{hero();fitTitle();if(M)rsize()});fitTitle();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTitle);
 
 /* 시작 */
 function boot(d){

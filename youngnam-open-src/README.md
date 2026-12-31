@@ -1,7 +1,23 @@
 # 영남 오픈 소스
 
-영남테니스클럽 온라인 테니스 게임 **영남 오픈**의 소스입니다.
-실제로 서비스되는 파일은 저장소 맨 위의 `youngnam-open.html` 하나이고, 이 폴더의 소스를 합쳐서 만듭니다.
+온라인 테니스 게임 **영남 오픈**(영남테니스클럽)과 **S.E.M.T OPEN**(S.E.M.T 테니스클럽)의 소스입니다. 두 게임은 같은 소스에서 나옵니다.
+실제로 서비스되는 파일은 저장소 맨 위의 `youngnam-open.html` 과 `semt-open.html` 이고, 이 폴더의 소스를 합쳐서 만듭니다.
+
+## 게임이 둘
+
+`build.py` 가 먼저 영남 오픈(`dist/index.html`)을 만들고, 그 파일에서 아래만 바꿔 S.E.M.T OPEN(`dist/semt-open.html`)을 만듭니다(`build.py` 의 `SITES`).
+
+| | 영남 오픈 | S.E.M.T OPEN |
+|---|---|---|
+| 주소 | `youngnam-open.html` | `semt-open.html` |
+| 자료가 쌓이는 자리 | `youngnam-open/` | `youngnam-open/semt-open/` |
+| 폰에 기억하는 자리(localStorage 앞머리) | `wolchon-` | `semt-` |
+| 코트 현수막 양옆 글씨 | 월촌 테니스장 · SINCE 1993 | S.E.M.T · TENNIS CLUB |
+| 미리보기 그림과 아이콘 | `youngnam-open.png`, `youngnam-icon.png` | `semt-open.png`, `semt-icon.png` |
+
+접속자, 방, 채팅, 랭킹, 전적, 대회는 게임마다 따로입니다. 관리자 아이디와 비밀번호는 같습니다.
+S.E.M.T OPEN 자료를 `youngnam-open/` 아래에 둔 것은 Firebase 규칙을 더 고치지 않아도 되기 때문입니다(영남 오픈은 그 아래를 읽지 않습니다).
+게임을 더 늘리려면 `SITES` 에 한 줄을 더하고, `tools/youngnam-card/update.py` 의 `GAMES` 와 `test/og.py` 에도 더합니다.
 
 ## 폴더
 
@@ -21,8 +37,9 @@
 ## 고쳐서 올리는 법
 
 ```
-python3 build.py                      # dist/index.html 생성
+python3 build.py                      # dist/index.html(영남 오픈)과 dist/semt-open.html(S.E.M.T OPEN) 생성
 cp dist/index.html ../youngnam-open.html
+cp dist/semt-open.html ../semt-open.html
 git add -A && git commit -m "..." && git push
 ```
 
@@ -87,7 +104,8 @@ Python 3, Playwright(Chromium), Pillow가 필요합니다. 이 폴더에서 `pyt
 | `test/dup.py` | 같은 이름으로 화면을 여러 개 열어도 한 사람으로 보이는지, 자기 화면끼리 붙지 않는지, 손 안 댄 화면이 자리 비움이 되는지 |
 | `test/cup.py` | 대회 만들기부터 우승자까지. 관리자 비밀번호는 `ADM_PW` 환경 변수로 줍니다 |
 | `test/snd.py`, `test/fx.py`, `test/burst2.py`, `test/lobby.py` | 소리 측정, 효과·스윙·첫 화면 그림 확인 |
-| `test/og.py` | 카톡 미리보기 그림과 아이콘 만들기 |
+| `test/og.py` | 카톡 미리보기 그림과 아이콘 만들기 (`python3 test/og.py semt` 처럼 게임을 고른다) |
+| `test/two.py` | 두 게임이 같은 Firebase에서 접속자·랭킹·전적이 섞이지 않는지 |
 
 주소 뒤에 붙이는 시험용 값: `?mock`(한 브라우저 안에서 온라인 흉내), `?off`(오프라인), `&auto=1`(자동으로 치기),
 `&sp=3`(빠르게), `&name=이름`, `&lag= &jit= &drop=`(지연·흔들림·끊김).
