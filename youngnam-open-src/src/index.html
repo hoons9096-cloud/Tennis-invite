@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>영남 오픈</title>
 <meta name="claude:search" content="온라인 테니스 대전 게임. 대기실에 지금 접속한 사람 명단이 보이고, 코트에 두 사람이 들어오면 바로 경기가 시작되며, 결과는 점수 랭킹에 쌓인다. 선수 뒤에서 내려다보는 입체 클레이 코트에서 큰 머리 캐릭터를 손가락으로 움직여 랠리한다. 컴퓨터와 연습, 한 폰으로 둘이 하는 대결도 있다. Online multiplayer tennis with lobby, matchmaking, ladder ranking and chibi avatars.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="영남테니스클럽">
 <meta property="og:title" content="영남 오픈 · 온라인 테니스 대전">
@@ -22,6 +22,7 @@
 :root{--ink:#2b1611;--clay:#b9502c;--ball:#dff02a;--mute:#6f5148;--soft:#f6e6de;--green:#1f4d3b}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
+html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%} /* 두 번 누르기·두 손가락 벌리기로 화면이 확대되지 않게 한다. 목록은 그대로 밀어서 넘긴다 */
 body{margin:0;color-scheme:light;background:#b9502c;color:var(--ink);font:500 18px/1.5 'Noto Sans KR',sans-serif;word-break:keep-all;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 h1,h2,.big,button{font-family:'Do Hyeon','Noto Sans KR',sans-serif;font-weight:400}
 h1,h2,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}

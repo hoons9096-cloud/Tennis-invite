@@ -68,7 +68,11 @@ function sfx(k,p,sh){ // sh: 그 소리를 낸 샷. 종류(kd)와 자세 품질(
 let toastT;
 function toast(s,ms=2800){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms)}
 function modal(id){A.modal=id;for(const m of['namebox','ask','opt','pause','res','adm','rec','room'])$(m).hidden=m!==id;$('veil').hidden=!id}
-function view(v){A.view=v;$('lobby').hidden=$('hero').hidden=v!=='lobby';$('rally').hidden=$('bar').hidden=v!=='court';$('pad').hidden=!(v==='court'&&M&&M.p[M.me]&&M.p[M.me].pad);$('cheer').hidden=!(v==='court'&&A.game==='watch')}
+// 화면이 확대된 채 남아 있으면 원래 배율로 되돌린다. 확대된 채 경기에 들어가면 코트가 크게 잘려 보인다
+const VPM=document.querySelector('meta[name=viewport]'),VPC=VPM?VPM.content:'';
+function unzoom(){const vv=window.visualViewport;if(!VPM||!vv||!(vv.scale>1.01))return;VPM.content=VPC+',minimum-scale=1';setTimeout(()=>{VPM.content=VPC},300)}
+for(const n of['gesturestart','gesturechange'])document.addEventListener(n,e=>e.preventDefault(),{passive:false}); // 아이폰: 두 손가락 확대
+function view(v){unzoom();A.view=v;$('lobby').hidden=$('hero').hidden=v!=='lobby';$('rally').hidden=$('bar').hidden=v!=='court';$('pad').hidden=!(v==='court'&&M&&M.p[M.me]&&M.p[M.me].pad);$('cheer').hidden=!(v==='court'&&A.game==='watch')}
 
 /* 같은 이름은 한 사람으로 본다. 화면(탭·기기)을 여러 개 열면 줄이 그만큼 올라오므로 이름마다 하나만 고른다:
    경기 중 > 방 > 관전 > 대기실 > 자리 비움 순, 같으면 최근에 손댄 화면, 그래도 같으면 나중에 연 화면 */
@@ -120,7 +124,7 @@ function drawWho(){
     if(!mine&&A.name&&p.s.st!=='play'&&!cupPlayed(p.s.nm)){const sk=stakeOf(p.s.nm,+p.s.r||1000);d.lastChild.textContent+=` · 이기면 ${sg(sk[0])}`}
     if(!mine&&p.s.st!=='play'&&cupPlayed(p.s.nm))li.append(el('span','done','대회 경기\n끝'));
     else if(!mine&&p.s.st!=='play'&&p.s.st!=='away'){const out=A.inv&&A.inv.to===p.id,b=el('button',out?'off':'',out?'취소':p.s.st==='seek'?'들어가기':'신청');
-      b.onclick=()=>{if(out){A.inv=null;pushLobby();drawWho()}else invite(p,1)};li.append(b)}
+      b.onclick=()=>{if(out){if(Date.now()-(A.invT||0)<600)return;A.inv=null;pushLobby();drawWho()}else invite(p,1)};li.append(b)}
     else if(!mine&&p.s.st==='play'&&p.s.mid&&p.s.op){const b=el('button','off','관전');b.onclick=()=>startWatch(p);li.append(b)}
     return li}));
   if(l.length<2)$('who').append(el('li','empty','지금은 혼자입니다. 이 주소를 단톡방에 올려서 불러 보세요.'));
@@ -165,7 +169,7 @@ function invite(p,c){
   if(cupPlayed(p.s.nm)){if(c)toast('대회 기간에는 같은 상대와 한 번만 경기합니다');return}
   A.inv={to:p.id,mid:newMid(),c,exp:Date.now()+(c&&p.s.st!=='seek'?20000:6000),rs:[rateOf(A.name),+p.s.r||1000],
     cu:cupOn()?{id:A.cup.id,sc:A.cup.sc,cs:[cupPts(A.name),cupPts(p.s.nm)]}:null};
-  pushLobby();if(c){toast(p.s.st==='seek'?`${String(p.s.nm).slice(0,8)} 님 방에 들어갑니다`:`${String(p.s.nm).slice(0,8)} 님에게 신청했습니다`);drawWho();drawRooms()}
+  A.invT=Date.now();pushLobby();if(c){toast(p.s.st==='seek'?`${String(p.s.nm).slice(0,8)} 님 방에 들어갑니다`:`${String(p.s.nm).slice(0,8)} 님에게 신청했습니다`);drawWho();drawRooms()}
 }
 function accept(p,iv){
   A.handled.add(iv.mid);A.ans={to:p.id,mid:iv.mid,ok:1};A.inv=null;closeAsk();
@@ -232,7 +236,7 @@ function drawRooms(){
   if(!online())return $('rooms').replaceChildren(el('li','empty','온라인에 연결되면 방 목록이 보입니다.'));
   $('rooms').replaceChildren(...wait.map(p=>{const li=el('li'),d=el('div'),nm=String(p.s.nm).slice(0,8),t=p.s.rm&&p.s.rm.t?String(p.s.rm.t).slice(0,16):`${nm} 님의 방`,done=cupPlayed(nm),out=A.inv&&A.inv.to===p.id;
       d.append(el('b','',t),el('small','',`${nm} · ${fmt(+p.s.r||1000)}점`+(A.name&&!done?` · 이기면 ${sg(stakeOf(nm,+p.s.r||1000)[0])}`:'')));li.append(faceCv(nm,p.s.lk|0,40),d);
-      if(done)li.append(el('span','done','대회 경기\n끝'));else{const b=el('button',out?'off':'',out?'취소':'들어가기');b.onclick=()=>{if(out){A.inv=null;pushLobby();drawRooms();drawWho()}else if(!A.name)modal('namebox');else invite(p,1)};li.append(b)}
+      if(done)li.append(el('span','done','대회 경기\n끝'));else{const b=el('button',out?'off':'',out?'취소':'들어가기');b.onclick=()=>{if(out){if(Date.now()-(A.invT||0)<600)return;A.inv=null;pushLobby();drawRooms();drawWho()}else if(!A.name)modal('namebox');else invite(p,1)};li.append(b)}
       return li}),
     ...play.map(p=>{const li=el('li'),d=el('div'),nm=String(p.s.nm).slice(0,8),nw=watchN(p.s.mid),b=el('button','off','관전');
       d.append(el('b','',`${nm} 대 ${String(p.s.vs||'').slice(0,8)}`),el('small','','경기 중'+(p.s.sc?` · ${String(p.s.sc).slice(0,5)}`:'')+(nw?` · 관전 ${nw}명`:'')));b.onclick=()=>startWatch(p);li.append(faceCv(nm,p.s.lk|0,40),d,b);return li}));
@@ -423,8 +427,9 @@ function loop(n){
   if(A.view!=='court'||!M)return;requestAnimationFrame(loop);
   let d=Math.min(.05,(n-last)/1000);last=n;
   if(!M.paused){keysMove();padTick();while(d>1e-6&&M&&!M.ended&&!M.paused){const h=Math.min(d,1/120);tick(h);d-=h}}
-  if(M&&A.view==='court'){draw();padGauge()}
+  if(M&&A.view==='court'){if(++szN>20){szN=0;const w=rc.clientWidth,h=rc.clientHeight;if(w&&(w!==RW||h!==RH))rsize()}draw();padGauge()}
 }
+let szN=0;
 
 /* 조작: 손가락을 끄는 만큼 내 선수가 움직인다. 서브는 화면을 한 번 누른다 */
 const pt=new Map(),keys=new Set();
@@ -494,7 +499,7 @@ for(const b of document.querySelectorAll('#chq button'))b.onclick=()=>cheer(b.da
 $('chf').onsubmit=e=>{e.preventDefault();cheer($('cht').value);$('cht').value='';$('cht').blur()};
 
 function hero(){
-  const W=innerWidth,hh=Math.max(190,Math.round(innerHeight*.28));$('hero').style.height=hh+'px';document.querySelector('#lobby header').style.height=hh-22+'px';
+  const W=vpW(),hh=Math.max(190,Math.round(vpH()*.28));$('hero').style.height=hh+'px';document.querySelector('#lobby header').style.height=hh-22+'px';
   drawHero($('hero'),W,hh,A.name,A.lk);
 }
 
@@ -551,7 +556,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)touched();
 function fitTitle(){const h=document.querySelector('#lobby h1'),b=$('snd');if(!h||$('lobby').hidden)return;h.style.fontSize='';h.style.webkitTextStroke='';
   const r=document.createRange();r.selectNodeContents(h);const w=r.getBoundingClientRect().width,hr=h.getBoundingClientRect(),room=2*(b.getBoundingClientRect().left-(hr.left+hr.width/2))-20;
   if(w>room&&room>80){const f=parseFloat(getComputedStyle(h).fontSize)*room/w;h.style.fontSize=f+'px';h.style.webkitTextStroke=Math.max(5,f*.18)+'px var(--ink)'}}
-addEventListener('resize',()=>{hero();fitTitle();if(M)rsize()});fitTitle();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTitle);
+const onSize=()=>{hero();fitTitle();if(M)rsize()};addEventListener('resize',onSize);addEventListener('orientationchange',()=>setTimeout(onSize,300));fitTitle();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTitle);
 
 /* 시작 */
 function boot(d){

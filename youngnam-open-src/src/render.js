@@ -1,7 +1,9 @@
 /* 그리기: 선수 뒤에서 내려다보는 코트, 캐릭터, 공, 효과, 점수판.
    바닥은 원근으로 놓고, 높이는 그 자리 배율만큼 위로 세운다(선수·네트·공 높이가 서로 맞는다). */
 const rc=$('rally'),rx=rc.getContext('2d');
-let RW=0,RH=0,DPR=1,VIEWS=[],BANNER='영남 오픈'; // BANNER: 코트 뒤 현수막 글씨. 대회 기간에는 대회 이름
+let RW=0,RH=0,DPR=1,VIEWS=[],BANNER='영남 오픈';
+// 화면 크기: 확대된 화면에서는 innerWidth가 작게 나오므로, 페이지가 실제로 차지한 크기를 쓴다
+const vpW=()=>document.documentElement.clientWidth||innerWidth,vpH=()=>document.documentElement.clientHeight||innerHeight; // BANNER: 코트 뒤 현수막 글씨. 대회 기간에는 대회 이름
 const lerp=(a,b,t)=>a+(b-a)*t,ez=t=>t<=0?0:t>=1?1:t*t*(3-2*t),TAU=Math.PI*2,EX=9.3,EY=HL+6.3,FH=3,CS=1.6,ZB=1.3; // CS: 캐릭터 배율, ZB: 높이 배율(큰 캐릭터에 네트·공 높이를 맞춘다)
 const INK='#2b1611',OC='rgba(43,22,17,.62)',LIME='#dff02a',DH="'Do Hyeon','Noto Sans KR',sans-serif";
 function rr(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -256,7 +258,7 @@ function hudDraw(c,V,t){
 }
 const PADBOT=+new URLSearchParams(location.search).get('pb')||104;
 function rsize(){
-  DPR=Math.min(devicePixelRatio||1,2);RW=innerWidth;RH=innerHeight;rc.width=Math.round(RW*DPR);rc.height=Math.round(RH*DPR);
+  DPR=Math.min(devicePixelRatio||1,2);RW=rc.clientWidth||vpW();RH=rc.clientHeight||vpH();rc.width=Math.round(RW*DPR);rc.height=Math.round(RH*DPR); // 캔버스가 화면에 놓인 크기 그대로 그린다(다르면 그림이 늘어나고 누른 자리가 어긋난다)
   const h=Math.floor(RH/2);
   VIEWS=M.mode==='duel'?[mkView(0,0,RH-h,RW,h,false,{top:38,bot:6,wx:6.2,nearY:HL+3.1}),mkView(1,0,0,RW,h,true,{top:38,bot:6,wx:6.2,nearY:HL+3.1})]:[mkView(M.me,0,0,RW,RH,false,{top:58,bot:M.p[M.me].pad?PADBOT:M.mode==='watch'?150:14,wx:6.4,crowd:!(M.mode==='net'||M.mode==='watch')})]; // 단추 조작일 때는 아래에 조작판 자리를 남긴다
   for(const f of M.fx)f.m=false;
