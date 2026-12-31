@@ -166,7 +166,7 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
   <header><button id="snd" class="sndb"></button><h1>S.E.M.T <em>ARENA</em></h1><p id="conn" role="status">접속하는 중</p></header>
   <div id="sheet">
     <section id="home"><div id="vnav"><button data-v="play10" aria-pressed="true">경기</button><button data-v="grow10">성장</button></div>
-<div id="play10" class="vpage">
+<div id="play10" class="vpage"><div id="view20" role="group" aria-label="경기 화면 선택"><span>경기 화면</span><button id="classic20" aria-pressed="true">기존 화면</button><button id="pro20" aria-pressed="false">3D 코트</button></div>
 <article id="tourCard"><small id="tourLabel"></small><h2 id="tourName"></h2><p id="tourTip"></p><button id="tourGo"></button><div id="today14"></div><details><summary>대회 선택 · 기록</summary><div id="legs"></div><footer id="tourRecord"></footer></details></article>
 
 <div id="online10"><div id="cupbox" hidden></div><div id="play"><button class="go" id="enter">온라인 단식</button><button id="mkroom">방 만들기</button></div><div id="queue15"></div><details id="lobbyRooms"><summary>단식 방 목록 · 관전</summary><ul id="rooms"></ul><p id="shared">단식 랭킹과 대전은 S.E.M.T OPEN과 공유합니다.</p></details></div>
@@ -451,6 +451,11 @@ body.guest #home #locker{display:block}
 #review canvas{margin:6px auto}
 </style><style>
 #vnav{display:flex;gap:8px}
+#view20{display:flex;align-items:center;gap:5px;margin:0 0 12px;font:750 14px system-ui;color:#26405a}
+#view20 span{margin-right:auto;padding-left:4px}
+#view20 button{display:flex;justify-content:center;align-items:center;flex:none;width:31%;min-height:44px;margin:0;padding:4px 2px;border:1px solid #c5d2dc;background:white;color:#283c52;font:750 14px system-ui;border-radius:12px;touch-action:manipulation}
+#view20 button[aria-pressed=true]{background:#11394a;color:white;border-color:#11394a;box-shadow:inset 0 -3px #37c2aa}
+#view20 button[aria-pressed=true]::before{content:'✓';color:#dcff64;margin-right:4px}
 #vnav{background:#e6edf4;border-radius:16px;padding:4px;margin-bottom:12px}
 #vnav button{flex:1;font:750 16px system-ui;min-height:46px;background:none;justify-content:center;padding:6px 3px;margin:0}
 #vnav button[aria-pressed=true]{background:#10263f;color:white;border-radius:13px}
@@ -1223,10 +1228,211 @@ function mkCam(vw,vh,o){
     P(x,y,z){const g=gr(th,x,y),k=f*g[2];return[vw/2+f*g[0],oy-f*g[1]-(z||0)*k*ZB,k]},
     U(sx,sy){const c=Math.cos(th),s=Math.sin(th),a=(sx-vw/2)/f,b=(oy-sy)/f,dz=-s+b*c;if(dz>-1e-3)return null;const t=-R*s/dz;return[a*t,ty+R*c+(-c-b*s)*t]}};
 }
+// Perspective camera in court metres. The inverse maps touches to z=0.
+function lens20(w,h,o){
+ const aspect=h/w,th=clamp(.22+.17*aspect,.32,.56),si=Math.sin(th),co=Math.cos(th);
+ const R=32,sy=clamp(.95+aspect*.17,1,1.32),near=15.45,far=-18.5,bot=Math.max(o.bot||0,Math.min(58,h*.066)),top=Math.min(104,h*.19);
+ const plane=y=>sy*y*si/(R-y*co),f=Math.min((w*.5-4)*(R-13.45*co)/6.38,(h-top-bot)/(plane(near)-plane(far)));
+ const oy=h-bot-f*plane(near)-Math.max(0,(h-top-bot-f*(plane(near)-plane(far)))*.18);
+ return {th,f,sy,P(x,y,z=0){
+    const d=Math.max(.25,R-y*co-z*si),k=f/d;
+    return [w/2+x*k,oy+(y*si-z*co)*k*sy,k,d]
+ },U(x,y){
+    const b=(y-oy)/(f*sy),den=si+b*co;if(den<=.001)return null;
+    const py=R*b/den;return [(x-w/2)*(R-py*co)/f,py]
+ }}
+}
+function stadium20(V){
+ const cv=document.createElement('canvas'),c=cv.getContext('2d'),w=V.vw,h=V.vh,P=V.cam.P;
+ cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);V.bc=c;c.scale(DPR,DPR);
+ const night=M.surface?.night||!M.surface,clay=M.surface===legs[0],grass=M.surface===legs[2];
+ const accent=night?'#71efff':grass?'#e1fc8c':clay?'#ffb386':'#9deafc',wall=grass?'#114039':clay?'#113d44':'#092550';
+ let seed=312;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+ function grad(y,b,...cols){const g=c.createLinearGradient(0,y,0,b);cols.forEach((v,j)=>g.addColorStop(j/(cols.length-1),v));return g}
+ function shape(a,col,stroke=0){
+   c.beginPath();for(let i=0;i<a.length;i++){const q=P(...a[i]);c[i?'lineTo':'moveTo'](q[0],q[1])}
+   if(stroke){c.lineWidth=stroke;c.strokeStyle=col;c.stroke()}else{c.closePath();c.fillStyle=col;c.fill()}
+ }
+ const line=(a,b,col,d=1)=>shape([a,b],col,d),floor=(a,b,x,y,col)=>shape([[a,b],[x,b],[x,y],[a,y]],col);
+ const back=P(0,-18)[1],roof=P(0,-24,7)[1];
+ c.fillStyle=night?grad(0,back,'#060f2b','#343268','#ea857f'):grad(0,back,'#3675b3','#9cd7ef','#fff0ce');c.fillRect(0,0,w,h);
+ for(let i=0;i<62;i++){
+   const x=i*w/60,y=roof*(.52+rand()*.5);
+   c.fillStyle=night?'#141f41':'#60869d87';c.fillRect(x,y,w/58,back-y);
+   if(night)for(let k=y+3;k<roof;k+=5)if(rand()<.55){c.fillStyle='#ffe8a497';c.fillRect(x+2,k,2,1.5)}
+ }
+ floor(-35,-22,35,19,night?'#10204a':grass?'#286848':clay?'#ae5035':'#165873');
+ // Tiered bowl with radial aisles and spectators.
+ for(let row=15;row>=0;row--){
+   const y=-18.5-row*.69,z=2.3+row*.49+(row>=9?1:0),q=P(0,y,z),u=q[2];
+   const y0=q[1],y1=P(0,y+.69,z-(row===9?1.49:.49))[1];
+   c.fillStyle=row===9?'#0a1831':row%2?'#173354':'#214365';c.fillRect(0,y0,w,y1-y0+1);
+   for(let k=-55;k<=55;k++){
+     const x=w*.5+(k+.5*(row%2))*.62*u;
+     if(x<0||x>w)continue;
+     if(Math.abs(k)%13<2){c.fillStyle='#94a8bd77';c.fillRect(x,y0,.63*u,y1-y0);continue}
+     if(rand()<.09)continue;
+     c.fillStyle=['#b5d3df','#4494be','#184669','#e19476','#d8e5ee','#575b99','#429487'][Math.floor(rand()*7)];
+     c.fillRect(x-.21*u,y0-.25*u,.42*u,.42*u);
+     c.fillStyle=rand()>.55?'#dbaf88':'#8b634c';c.beginPath();c.arc(x,y0-.35*u,.123*u,0,TAU);c.fill();
+     c.fillStyle='#15233e';c.fillRect(x-.13*u,y0-.5*u,.26*u,.104*u)
+   }
+   if(row===9||row===15){c.fillStyle=accent;c.fillRect(0,y0-2,w,1.7)}
+ }
+ for(const s of [-1,1]){
+   const x=w*(.5+.378*s),y=Math.max(16,roof*.53),u=clamp(w/100,2.6,6);
+   c.fillStyle='#192a41';c.fillRect(x-u*.47,y,u*.94,Math.max(0,roof-y));c.fillRect(x-5*u,y-2*u,10*u,4*u);
+   c.save();c.shadowColor='#e5faff';c.shadowBlur=night?10:2;c.fillStyle='#f5ffff';
+   for(let j=0;j<9;j++)for(let k=0;k<3;k++)c.fillRect(x+(j-4.35)*u,y+(k-1.35)*u,u*.72,u*.72);c.restore();
+   const halo=c.createRadialGradient(x,y,0,x,y,w*.38);halo.addColorStop(0,night?'#bafaffb0':'#fff5d973');halo.addColorStop(1,'#afffff00');c.fillStyle=halo;c.fillRect(0,0,w,h)
+ }
+ const deck=night?['#2244a5','#132779']:grass?['#5ca46c','#24704f']:clay?['#e89464','#bb5031']:['#348cc3','#1458a2'];
+ floor(-DW,-HL,DW,HL,grad(back,h,...deck));
+ for(let i=0;i<16;i++)if(i%2===0)floor(-DW,-HL+i*HL/8,DW,-HL+(i+1)*HL/8,grass?'#e7ffbf26':'#ffffff06');
+ for(let j=0;j<2300;j++){
+   const q=P((rand()-.5)*18,(rand()-.5)*33);c.fillStyle=rand()<.5?'#ffffff18':'#160c3618';c.fillRect(q[0],q[1],rand()*1.8+.3,.7)
+ }
+ for(const s of [-1,1]){
+   for(const x of [HW,DW])line([s*x,-HL],[s*x,HL],'#fff',Math.max(1.3,P(0,0)[2]*.087));
+   line([-HW,s*SV],[HW,s*SV],'#fff',1.65);line([-DW,s*HL],[DW,s*HL],'#fff',2.35);
+   line([0,s*HL],[0,s*(HL-.34)],'#fff',1.7);
+   for(let j=0;j<4;j++){
+     const y=-17+j*7.6,x=9.1*s;
+     shape([[x,y],[x,y+7.6],[x,y+7.6,1.34],[x,y,1.34]],wall);
+     line([x,y,1.34],[x,y+7.6,1.34],accent,1.8)
+   }
+   for(let j=0;j<3;j++){
+     const x=s*7.76,y=-7+j*1.22;
+     shape([[x,y],[x,y+.98],[x-s*.71,y+.98],[x-s*.71,y]],'#183850');
+     shape([[x,y],[x,y+.98],[x,y+.98,.86],[x,y,.86]],'#f3f5e9')
+   }
+ }
+ line([0,-SV],[0,SV],'#fff',1.6);
+ shape([[-6.4,0],[6.4,0],[6.7,.77],[-6.1,.77]],'#03133936');
+ const top=P(0,-18,2.35)[1];c.fillStyle=grad(top,back,wall,'#061b2b');c.fillRect(0,top,w,back-top+1);
+ c.fillStyle=accent;c.fillRect(0,back-2,w,1.5);c.fillRect(0,top,w,1.4);
+ c.textAlign='center';c.textBaseline='middle';c.font='italic 900 '+clamp((back-top)*.47,10,24)+'px system-ui';c.fillStyle='#fff';
+ c.fillText('S.E.M.T  ARENA',w/2,(top+back)/2,w*.46);
+ c.fillStyle=accent;c.font='800 '+clamp((back-top)*.31,8,16)+'px system-ui';
+ for(const s of [-1,1])c.fillText(s<0?'CENTRE COURT':night?'NIGHT SESSION':clay?'CLAY':grass?'GRASS':'HARD',w*(.5+.36*s),(top+back)/2,w*.215);
+ const edge=c.createRadialGradient(w*.5,h*.55,0,w*.5,h*.55,Math.max(w,h)*.65);edge.addColorStop(.36,'#ffffff05');edge.addColorStop(1,'#010e2f7a');c.fillStyle=edge;c.fillRect(0,0,w,h);
+ return cv
+}
+// Articulated 3D skeleton in view-aligned court coordinates. All joints
+// and racket strings use the court camera; draw far segments first.
+function athlete20(c,V,i,S,t){
+ const p=M.p[i],L=M.looks[i],K=S.K,P=V.cam.P,hd=S.hd,front=-hd,skin=L.skin;
+ const mix=(a,b,t)=>a.map((v,j)=>v+(b[j]-v)*t),add=(a,b,s=1)=>a.map((v,j)=>v+s*b[j]),sub=(a,b)=>add(a,b,-1);
+ const mag=v=>Math.hypot(...v),unit=v=>v.map(x=>x/(mag(v)||1)),dot=(a,b)=>a.reduce((v,x,j)=>v+x*b[j],0);
+ const cross=([a,b,d],[x,y,z])=>[b*z-d*y,d*x-a*z,a*y-b*x];
+ const base=[V.F*p.x,V.F*p.y,0],at=(x,y,z)=>add(base,[x,y,z]),project=v=>P(...v);
+ const phase=p.run*2.6,pace=S.ra||0,step=Math.sin(phase)*pace,jump=Math.max(0,K.j)*1.22;
+ const low=clamp(K.c,-.05,.23),lift=jump+.045*Math.abs(step),turn=K.tw*.99;
+ const pelvis=at(K.lx*.83,0,.95-low+lift),neck=add(pelvis,[S.lean*.14+K.lx*.16,front*(.09+low*.57),.64-low*.3]);
+ const head=add(neck,[S.gaze*.025,front*.047,.187+(S.bob||0)*.67]);
+ const side=(a,w,angle)=>[a*w*Math.cos(angle),a*w*Math.sin(angle)*hd,0];
+ const parts=[],lit=M.surface?.night;
+ const addPart=(a,b,fn,bias=0)=>parts.push([(a[3]+b[3])*.5+bias,fn]);
+ function tube(a,b,r,s,color,bias=0){
+   const A=project(a),B=project(b),ra=A[2]*r,rb=B[2]*s;
+   addPart(A,B,()=>{
+     const angle=Math.atan2(B[1]-A[1],B[0]-A[0]),d=Math.hypot(B[1]-A[1],B[0]-A[0]),w=Math.max(ra,rb);
+     c.save();c.translate(A[0],A[1]);c.rotate(angle);
+     const g=c.createLinearGradient(0,-w,0,w),flip=Math.cos(angle)-Math.sin(angle)*.6<0;
+     g.addColorStop(0,dk(color,flip?.52:.82));g.addColorStop(flip?.71:.27,dk(color,1.17));g.addColorStop(1,dk(color,flip?.84:.47));
+     c.beginPath();c.arc(0,0,ra,Math.PI/2,1.5*Math.PI);c.lineTo(d,-rb);c.arc(d,0,rb,-Math.PI/2,Math.PI/2);c.closePath();
+     c.fillStyle=g;c.fill();c.lineWidth=.42;c.strokeStyle='#0618344d';c.stroke();c.restore()
+   },bias)
+ }
+ function joint(a,b,bend,len){
+   const axis=unit(sub(b,a)),normal=unit(add(bend,axis,-dot(axis,bend)));
+   return add(mix(a,b,.5),normal,Math.sqrt(Math.max(.0008,len*len-(mag(sub(b,a))/2)**2)))
+ }
+ const shoes=[];
+ for(const a of [-1,1]){
+   const leg=add(pelvis,side(a,.113,turn*.48)),stride=a*step;
+   const foot=at(a*(.195+K.fs)+stride*clamp(p.vx*V.F/6,-1,1)*.295+K.lx*.53,
+     a*.075*hd+stride*clamp(p.vy*V.F/6,-1,1)*.34,
+     .085+jump+pace*.19*Math.max(0,a*Math.cos(phase))+.067*Math.max(0,a*(S.pivot19||0)));
+   const knee=joint(leg,foot,[a*.49,front,0],.466),toe=add(foot,[a*.078,front*.203,-.026]);
+   shoes.push(foot);
+   tube(leg,knee,.108,.078,skin);tube(leg,mix(leg,knee,L.skirt?.54:.64),.147,.125,L.shorts,-.01);
+   tube(knee,foot,.082,.048,skin);tube(mix(knee,foot,.59),foot,.071,.065,'#f3f7ff');
+   tube(foot,toe,.087,.081,'#f6fafc');tube(add(foot,[0,0,-.051]),add(toe,[0,0,-.03]),.045,.051,L.acc,-.06)
+ }
+ const chest=mix(pelvis,neck,.69);
+ tube(add(pelvis,[0,0,-.04]),mix(pelvis,neck,.21),.202,.17,L.shorts);
+ tube(mix(pelvis,neck,.19),chest,.169,.229,L.shirt,-.04);
+ tube(mix(pelvis,neck,.21),mix(pelvis,neck,.25),.177,.179,L.racket||L.acc,-.07);
+ tube(chest,neck,.142,.092,skin,.08);
+ const h=project(head),rad=h[2]*.155;
+ addPart(h,h,()=>{
+   const [x,y]=h,g=c.createRadialGradient(x-rad*.3,y-rad*.47,0,x,y,rad*1.17);
+   g.addColorStop(0,dk(skin,1.19));g.addColorStop(1,dk(skin,.57));
+   c.fillStyle=g;c.beginPath();c.ellipse(x,y,rad,rad*1.17,0,0,TAU);c.fill();
+   c.fillStyle=L.hair;c.beginPath();c.ellipse(x,y-rad*.31,rad*1.06,rad*(hd>0?1.07:.76),0,0,TAU);c.fill();
+   if(L.hat===1||L.hat===2){
+     c.fillStyle=L.cap;c.beginPath();c.ellipse(x,y-rad*.63,rad*1.14,rad*.81,0,0,TAU);c.fill();
+     c.fillStyle=dk(L.cap,.8);c.beginPath();c.ellipse(x+rad*.2,y-rad*.31+front*rad*.38,rad*1.25,rad*.25,0,0,TAU);c.fill()
+   }else{c.fillStyle=L.acc;c.fillRect(x-rad,y-rad*.54,2*rad,rad*.3)}
+   if(hd<0){c.fillStyle='#392318';for(const d of [-1,1])c.fillRect(x+rad*d*.43-.45,y+.14*rad,.95,1)}
+   c.beginPath();c.arc(x,y-rad*.16,rad*1.1,3.33,4.92);c.strokeStyle=lit?'#abecffcf':'#fff9cfad';c.lineWidth=.82;c.stroke()
+ },-.12);
+ if(L.cut===1)tube(add(head,[0,-front*.07,.04]),add(head,[.12*step,-front*.235,-.147]),.094,.055,L.hair);
+ const armBase=a=>add(chest,side(a,.231,turn));
+ const palm=(a,v,d)=>add(pelvis,[v[0]*1.03,front*(.195+d*.39),v[1]*1.13-.55]);
+ let hand=palm(hd,K.h,K.d||0),off=palm(-hd,K.g,.17);
+ const shoulder=armBase(hd),angle=K.a*Math.PI/180;
+ let axis=unit([Math.cos(angle)*(K.rl||1),front*(K.d||0)*.52,Math.sin(angle)]);
+ const weight=p.sw>=0?1-ez(clamp(p.sw/.135,0,1)):p.oh?1-ez(clamp(-p.sw/.13,0,1)):0;
+ let hit=weight?[V.F*p.hx,V.F*p.hy,p.hz]:null,blend=weight;
+ if(!weight&&M.st==='fly'&&M.shot?.by!==i&&!M.due){
+   const eta=hitEta(i);
+   if(eta&&eta.t/M.sp<.13){hit=[V.F*(eta.B.x-eta.px),V.F*(eta.B.y-eta.py),eta.B.z];blend=1-ez(clamp(eta.t/(.13*M.sp),0,1))}
+ }
+ if(hit&&hit.every(Number.isFinite)){
+   const target=add(base,hit),toward=unit(sub(target,shoulder));
+   axis=unit(mix(axis,toward,blend));
+   hand=mix(hand,add(target,toward,-.55),blend)
+ }
+ function reach(a,b){const v=sub(b,a);return add(a,unit(v),Math.min(.79,mag(v)))}
+ hand=reach(shoulder,hand);
+ if(mag(sub(K.h,K.g))<.19)off=add(hand,axis,.093);
+ off=reach(armBase(-hd),off);
+ for(const a of [-hd,hd]){
+   const shoulder=armBase(a),end=a===hd?hand:off,elbow=joint(shoulder,end,[a*.54,-front*.43,-1],.35);
+   tube(shoulder,elbow,.085,.064,skin);
+   tube(shoulder,mix(shoulder,elbow,.44),.115,.099,L.shirt,-.02);
+   tube(elbow,end,.073,.047,skin);
+   tube(mix(elbow,end,.7),mix(elbow,end,.9),.064,.057,L.acc,-.02);
+   tube(end,add(end,[0,0,.025]),.063,.059,skin,-.025)
+ }
+ const center=add(hand,axis,.55),rim=project(center),grip=project(hand);
+ tube(add(hand,axis,-.065),add(hand,axis,.23),.033,.023,'#182639',-.04);
+ const across=unit(cross(axis,[.13,1,.27+turn*.31]));
+ const string=(x,y)=>project(add(add(center,axis,x*.202),across,y*.151));
+ addPart(rim,grip,()=>{
+   c.beginPath();
+   for(let j=0;j<=24;j++){const q=string(Math.cos(j*TAU/24),Math.sin(j*TAU/24));c[j?'lineTo':'moveTo'](q[0],q[1])}
+   c.fillStyle='#e3fbff47';c.fill();c.lineWidth=2.45;c.strokeStyle='#112036';c.stroke();
+   c.lineWidth=1.42;c.strokeStyle=L.racket||L.acc;c.stroke();c.beginPath();
+   for(let j=-2;j<=2;j++){const f=j*.33,k=Math.sqrt(1-f*f);for(const [a,b] of [[string(f,-k),string(f,k)],[string(-k,f),string(k,f)]]){c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1])}}
+   c.strokeStyle='#ffffffa6';c.lineWidth=.46;c.stroke();
+   const q=project(add(hand,axis,.2));c.beginPath();for(const d of [-1,1]){const b=string(-.84,d*.54);c.moveTo(q[0],q[1]);c.lineTo(b[0],b[1])}
+   c.strokeStyle=L.racket||L.acc;c.lineWidth=1.25;c.stroke()
+ },-.03);
+ c.save();c.lineCap='round';
+ for(const foot of shoes){
+   const q=P(foot[0],foot[1],0);
+   c.fillStyle='#06132750';c.beginPath();c.ellipse(q[0],q[1],q[2]*.17,q[2]*.082,0,0,TAU);c.fill()
+ }
+ parts.sort((a,b)=>b[0]-a[0]);for(const part of parts)part[1]();
+ c.restore();const free=project(off);return [free[0],free[1],rim[0],rim[1]]
+}
 function mkView(i,x0,y0,vw,vh,rot,o){
-  const cam=mkCam(vw,vh,o||{}),F=i?-1:1;
-  const V={i,x0,y0,vw,vh,rot,F,cam,P:(x,y,z)=>cam.P(F*x,F*y,z),U(sx,sy){const q=cam.U(sx,sy);return q&&[F*q[0],F*q[1]]}};
-  V.crowd=!(o&&o.crowd===false);V.k0=cam.P(0,HL,0)[2];V.bg=paintBg(V);V.net=paintNet(V);return V;
+  const three=!!o?.three,cam=three?lens20(vw,vh,o):mkCam(vw,vh,o||{}),F=i?-1:1;
+  const V={i,x0,y0,vw,vh,rot,F,cam,three,P:(x,y,z)=>cam.P(F*x,F*y,z),U(sx,sy){const q=cam.U(sx,sy);return q&&[F*q[0],F*q[1]]}};
+  V.crowd=!(o&&o.crowd===false);V.k0=cam.P(0,HL,0)[2];V.bg=three?stadium20(V):paintBg(V);V.net=paintNet(V);return V;
 }
 
 /* 배경: 하늘, 나무, 울타리, 클레이 바닥, 라인 */
@@ -1487,7 +1693,7 @@ const SPOT=[[7.17,-1.9,.45],[7.17,-4.8,.45],[-7.17,-5,.45],[7.17,-7.7,.45],[-7.1
   [8.05,-3.35,.9],[-8.05,-6.45,.9],[8.05,-6.25,.9],[-8.05,-9.35,.9],[8.05,-9.15,.9],[-8.05,-12.1,.9],[8.05,-11.9,.9]],SS=.68; // 넘치면 윗단. SS: 관중 크기
 function scene(c,V,t){
   const P=V.P,sh=M.shot,st=M.st,items=[];
-  if(Number.isInteger(M.leg)){
+  if(!V.three&&Number.isInteger(M.leg)){
     V.fans??=[0,1,2,3,4,6].map((k,i)=>({q:P(...SPOT[k]),look:mkLook('응원'+i,22+i)}));
     V.fans.forEach(({q,look},i)=>{
       const u=q[2]*CS*SS,cheer=st==='point'||st==='end';
@@ -1549,7 +1755,7 @@ function scene(c,V,t){
     const tk='tr'+V.i,tr=p[tk]||(p[tk]=[]),swing=p.sw>-.16&&p.sw<.3&&!M.paused;
     while(tr.length&&(t-tr[0][2]>.16||!swing))tr.shift();
     if(tr.length>1&&!courtMotion.matches){c.save();c.lineCap='round';c.lineJoin='round';for(let j=1;j<tr.length;j++){const a=j/tr.length;c.globalAlpha=.47*a;c.strokeStyle=M.looks[i].racket||'#dcfaff';c.lineWidth=u*(.05+.24*a);c.beginPath();c.moveTo(tr[j-1][0],tr[j-1][1]);c.lineTo(tr[j][0],tr[j][1]);c.stroke();c.strokeStyle="#fff";c.lineWidth=u*.045;c.stroke()}c.restore()}
-    const hand=drawChar(c,q[0],q[1],u,M.looks[i],S);if(swing)tr.push([hand[2],hand[3],t]);
+    const hand=V.three?athlete20(c,V,i,S,t):drawChar(c,q[0],q[1],u,M.looks[i],S);if(swing)tr.push([hand[2],hand[3],t]);
     if(hold!==i)return;
     const r=ballR(q[2]),rk='rel'+V.i;let bx=hand[0],by=hand[1]-u*.14;
     if(toss>.3){const o=P(sh.o[0],sh.o[1],sh.o[2]),z=(toss-.3)/.7,a=p[rk]||[bx,by];bx=lerp(a[0],o[0],z);by=lerp(a[1],o[1],z)-Math.sin(Math.PI*z)*u*.42}else p[rk]=[bx,by]; // 토스: 손을 떠나 타점 위로 올랐다 내려온다
@@ -1729,9 +1935,9 @@ function hudDraw(c,V,t){
 }
 const PADBOT=+new URLSearchParams(location.search).get('pb')||104;
 function rsize(){
-  DPR=Math.min(devicePixelRatio||1,2);RW=rc.clientWidth||vpW();RH=rc.clientHeight||vpH();rc.width=Math.round(RW*DPR);rc.height=Math.round(RH*DPR); // 캔버스가 화면에 놓인 크기 그대로 그린다(다르면 그림이 늘어나고 누른 자리가 어긋난다)
+  DPR=Math.min(devicePixelRatio||1,A.view20?1.75:2);RW=rc.clientWidth||vpW();RH=rc.clientHeight||vpH();rc.width=Math.round(RW*DPR);rc.height=Math.round(RH*DPR); // 캔버스가 화면에 놓인 크기 그대로 그린다(다르면 그림이 늘어나고 누른 자리가 어긋난다)
   const h=Math.floor(RH/2);
-  VIEWS=M.mode==='duel'?[mkView(0,0,RH-h,RW,h,false,{top:38,bot:6,wx:6.2,nearY:HL+3.1}),mkView(1,0,0,RW,h,true,{top:38,bot:6,wx:6.2,nearY:HL+3.1})]:[mkView(M.me,0,0,RW,RH,false,{top:58,bot:M.p[M.me].pad?PADBOT:M.mode==='watch'?150:14,wx:6.4,crowd:!(M.mode==='net'||M.mode==='watch')})]; // 단추 조작일 때는 아래에 조작판 자리를 남긴다
+  VIEWS=M.mode==='duel'?[mkView(0,0,RH-h,RW,h,false,{top:38,bot:6,wx:6.2,nearY:HL+3.1}),mkView(1,0,0,RW,h,true,{top:38,bot:6,wx:6.2,nearY:HL+3.1})]:[mkView(M.me,0,0,RW,RH,false,{three:A.view20,top:58,bot:M.p[M.me].pad?PADBOT:M.mode==='watch'?150:14,wx:6.4,crowd:!(M.mode==='net'||M.mode==='watch')})]; // 단추 조작일 때는 아래에 조작판 자리를 남긴다
   for(const f of M.fx)f.m=false;
 }
 function draw(){
@@ -2791,7 +2997,7 @@ rc.addEventListener('pointermove',e=>{
   if(!q){ // 마우스는 누르지 않아도 가리킨 자리로 간다
     if(e.pointerType==='mouse'&&VIEWS.length===1){const V=VIEWS[0],g=V.U(e.clientX,e.clientY);if(g&&!frozen(V.i)){const p=M.p[V.i];p.tx=g[0];p.ty=g[1]}}
     return}
-  const V=q.V,p=M.p[V.i],G=VIEWS.length>1?1:V.F,sx=(e.pointerType==='touch'?A.sense/100:1.35)/V.k0,sy=sx/Math.max(.6,Math.sin(V.cam.th));
+  const V=q.V,p=M.p[V.i],G=VIEWS.length>1?1:V.F,sx=(e.pointerType==='touch'?A.sense/100:1.35)/V.k0,sy=sx/(V.three?clamp(V.cam.sy*Math.sin(V.cam.th)*1.24,.66,1):Math.max(.6,Math.sin(V.cam.th)));
   if(!frozen(V.i)){
     if(e.pointerType==='touch'&&M.assist){
       const dx=(e.clientX-q.x)*sx,dy=(e.clientY-q.y)*sy;
@@ -3358,6 +3564,15 @@ progress10();
 
 /* 시작 */
 function boot(d){
+  function setView20(three){
+    A.view20=three;
+    $('classic20').setAttribute('aria-pressed',String(!three));
+    $('pro20').setAttribute('aria-pressed',String(three))
+  }
+  setView20(ls.get('court3d20',false)===true);
+  for(const id of ['classic20','pro20'])$(id).onclick=()=>{
+    setView20(id==='pro20');ls.set('court3d20',A.view20)
+  };
   let daySeen=date14().day;
   function refreshDay(){const key=date14().day;if(key!==daySeen){daySeen=key;card16();daily14();season14()}}
   setInterval(refreshDay,30000);document.addEventListener('visibilitychange',refreshDay);
