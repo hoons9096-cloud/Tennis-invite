@@ -180,7 +180,7 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
         <button id="myrec" aria-label="내 점수와 전적 보기"><b id="myrate"></b><small id="mywl"></small></button>
       </div>
       <section id="career10"><small>PLAYER PASS</small><h2 id="lv10"></h2><progress id="xp10" max="100"></progress><p id="careerLine"></p><div id="prizes"></div></section>
-<section id="panel16"><b id="month16"></b><div id="record16"></div><div id="series16"></div><small id="hint16"></small><div class="rule16">패한 상대와 다음 맞대결에서 이기면 +20 XP<br>매월 상대별 1회 · 한국 시간 기준 · 이 기기에 저장</div></section><section id="skills15"><small>선수 훈련</small><h2 id="title15"></h2><div id="style16"></div><div id="tracks15"></div><p id="online15"></p><details><summary>숙련도 올리는 법</summary><p>단식 완주 시 에이스 1개, 퍼펙트 타구 1개, 6타 이상 랠리 승리 1회마다 해당 기록이 1씩 쌓입니다. 각 단계마다 25 XP를 받습니다. 숙련도와 칭호는 경기 능력에 영향을 주지 않습니다.</p></details></section><section id="season14"><small id="month14"></small><h2 id="record14"></h2><div id="numbers14"></div><div id="cup14"></div><details><summary>지난 시즌 · 개인 기록</summary><div id="archive14"></div><p>투어 완주 경기 기준 · 한국 시간 매월 1일 새 시즌</p></details></section><h3>라켓 컬렉션</h3><div id="racks10"></div><details id="locker"><summary>내 선수 꾸미기 <small>MY KIT</small></summary><div id="studio"><canvas width="260" height="260" id="model"></canvas><div><div id="kits"></div><button id="cut">헤어</button> <button id="cap">모자</button> <button id="resetKit">초기화</button></div></div><small>이 브라우저의 내 경기 화면에 적용됩니다.</small></details><h3>최근 경기</h3><div id="last10"></div><p>성장과 장비는 이 브라우저에 저장되며 경기 능력에 영향을 주지 않습니다.</p></div>
+<section id="panel16"><b id="month16"></b><div id="record16"></div><div id="series16"></div><small id="hint16"></small><div class="rule16">패한 상대와 다음 맞대결에서 이기면 +20 XP<br>매월 상대별 1회 · 한국 시간 기준 · 이 기기에 저장</div></section><section id="skills15"><small>선수 훈련</small><h2 id="title15"></h2><div id="style16"></div><div id="tracks15"></div><p id="online15"></p><details><summary>숙련도 올리는 법</summary><p>단식 완주 시 에이스 1개, 퍼펙트 타구 1개, 6타 이상 랠리 승리 1회마다 해당 기록이 1씩 쌓입니다. 각 단계마다 25 XP를 받습니다. 숙련도와 칭호는 경기 능력에 영향을 주지 않습니다.</p></details></section><section id="season14"><small id="month14"></small><h2 id="record14"></h2><div id="numbers14"></div><div id="cup14"></div><details><summary>지난 시즌 · 개인 기록</summary><div id="archive14"></div><p>투어 완주 경기 기준 · 한국 시간 매월 1일 새 시즌</p></details></section><h3>라켓 · 매치 유니폼</h3><p style="font-size:13px">라켓을 고르면 유니폼 장식과 스윙 잔상이 함께 바뀝니다.</p><div id="racks10"></div><details id="locker"><summary>내 선수 꾸미기 <small>MY KIT</small></summary><div id="studio"><canvas width="260" height="260" id="model"></canvas><div><div id="kits"></div><button id="cut">헤어</button> <button id="cap">모자</button> <button id="resetKit">초기화</button></div></div><small>이 브라우저의 내 경기 화면에 적용됩니다.</small></details><h3>최근 경기</h3><div id="last10"></div><p>성장과 장비는 이 브라우저에 저장되며 경기 능력에 영향을 주지 않습니다.</p></div>
 
 </section>
     <section id="whobox" hidden>
@@ -789,7 +789,7 @@ function apply(ev){
 function contact(){ // 라켓에 공이 맞는 순간
   const sh=M.shot,pw=clamp((Math.hypot(sh.l[0]-sh.o[0],sh.l[1]-sh.o[1])/sh.T-9)/15,0,1);M.due=false;
   if(M.assist&&sh.by===M.me&&!A.mute&&sh.q>=2&&typeof navigator!=='undefined'&&navigator.vibrate)navigator.vibrate(sh.q===3?22:12);
-  sfx('hit',pw,sh);fxAdd({k:'h',x:sh.o[0],y:sh.o[1],z:sh.o[2],pw,kd:sh.kd||'',q:sh.q|0});
+  sfx('hit',pw,sh);fxAdd({k:'h',to:sh.l,by:sh.by,x:sh.o[0],y:sh.o[1],z:sh.o[2],pw,kd:sh.kd||'',q:sh.q|0});
 }
 function say(a,b,dur,then){M.msg={a,b,at:perf(),end:perf()+dur,then}}
 function matchChances(m){
@@ -1443,7 +1443,7 @@ function scene(c,V,t){
     const p=M.p[i],q=P(p.x,p.y,0),u=q[2]*CS,S=poseOf(V,i,q,u,t);if(bp)S.gaze=clamp((bp[0]-q[0])/(u*4),-1,1);
     const tk='tr'+V.i,tr=p[tk]||(p[tk]=[]),swing=p.sw>-.16&&p.sw<.3&&!M.paused;
     while(tr.length&&(t-tr[0][2]>.16||!swing))tr.shift();
-    if(tr.length>1){c.lineCap='round';c.lineJoin='round';for(let j=1;j<tr.length;j++){const a=j/tr.length;c.strokeStyle=`rgba(255,255,255,${a*.5})`;c.lineWidth=u*(.08+.2*a);c.beginPath();c.moveTo(tr[j-1][0],tr[j-1][1]);c.lineTo(tr[j][0],tr[j][1]);c.stroke()}}
+    if(tr.length>1&&!courtMotion.matches){c.save();c.lineCap='round';c.lineJoin='round';for(let j=1;j<tr.length;j++){const a=j/tr.length;c.globalAlpha=.47*a;c.strokeStyle=M.looks[i].racket||'#dcfaff';c.lineWidth=u*(.05+.24*a);c.beginPath();c.moveTo(tr[j-1][0],tr[j-1][1]);c.lineTo(tr[j][0],tr[j][1]);c.stroke();c.strokeStyle="#fff";c.lineWidth=u*.045;c.stroke()}c.restore()}
     const hand=drawChar(c,q[0],q[1],u,M.looks[i],S);if(swing)tr.push([hand[2],hand[3],t]);
     if(hold!==i)return;
     const r=ballR(q[2]),rk='rel'+V.i;let bx=hand[0],by=hand[1]-u*.14;
@@ -1494,9 +1494,27 @@ function scene(c,V,t){
     }
     else if(f.k==='b'&&a<.55){const z=a/.55;for(let j=0;j<7;j++){const an=j*.9+f.x,q=P(f.x+Math.cos(an)*z*.75*f.s,f.y+Math.sin(an)*z*.4*f.s,(.08+z*.3*(1+j%3*.5))*f.s);
       c.fillStyle=`rgba(246,214,184,${.6*(1-z)})`;c.beginPath();c.arc(q[0],q[1],q[2]*(.09+.2*z)*f.s,0,TAU);c.fill()}}
-    else if(f.k==='h'&&a<.16){const z=a/.16,q=P(f.x,f.y,f.z),r=q[2]*(.22+.6*z)*(1+f.pw*.8);c.lineWidth=Math.max(1,3*(1-z));c.strokeStyle=`rgba(255,255,255,${1-z})`;c.beginPath();c.arc(q[0],q[1],r,0,TAU);c.stroke();
-      if(f.q>=2){const col=f.q===3?'255,150,40':'223,240,42',n=f.q===3?12:8,r1=r*(f.q===3?1.5:1.15),r2=r1+q[2]*(.25+.5*z)*(f.q===3?1.5:1);c.strokeStyle=`rgba(${col},${1-z})`;c.lineWidth=Math.max(1.5,q[2]*.07*(1-z));c.lineCap='round';c.beginPath();for(let k=0;k<n;k++){const an=k/n*TAU+.3;c.moveTo(q[0]+Math.cos(an)*r1,q[1]+Math.sin(an)*r1);c.lineTo(q[0]+Math.cos(an)*r2,q[1]+Math.sin(an)*r2)}c.stroke()}
-      if(f.pw>.55)for(let j=0;j<6;j++){const an=j*TAU/6+.3;c.beginPath();c.moveTo(q[0]+Math.cos(an)*r*1.15,q[1]+Math.sin(an)*r*1.15);c.lineTo(q[0]+Math.cos(an)*r*1.7,q[1]+Math.sin(an)*r*1.7);c.stroke()}}
+    else if(f.k==='h'&&a>=0&&a<.19){
+      const z=a/.19,q=P(f.x,f.y,f.z),strong=f.q>=2,r=clamp(q[2]*(.48+.36*f.pw),9,32),
+        color=f.q===3?'#ff913f':strong?'#e0ff53':M.looks[f.by]?.racket||'#abebff';
+      c.save();c.translate(q[0],q[1]);c.globalAlpha=(1-z)**2;
+      if(!courtMotion.matches&&f.to){
+        const dest=P(f.to[0],f.to[1],0);
+        c.rotate(Math.atan2(dest[1]-q[1],dest[0]-q[0]));
+        const bloom=c.createRadialGradient(0,0,0,0,0,r*1.45);
+        bloom.addColorStop(0,'#fff');bloom.addColorStop(.32,color);bloom.addColorStop(1,color+'00');
+        c.fillStyle=bloom;c.fillRect(-r*1.5,-r*1.5,r*3,r*3);
+        c.fillStyle=color;
+        for(let k=-3;k<=3;k++){
+          if(!k||(!strong&&Math.abs(k)>1))continue;
+          c.save();c.rotate(Math.PI+k*.47);const d=r*(.4+z*1.9);
+          c.beginPath();c.moveTo(d,-r*.08);c.lineTo(d+r*(1-z)*(Math.abs(k)%2?.95:.56),0);c.lineTo(d,r*.08);c.fill();c.restore()
+        }
+      }
+      c.lineWidth=strong?2.7:1.6;c.strokeStyle=strong?color:'#fff';c.beginPath();
+      const size=r*(courtMotion.matches?.65:.34+z*1.8);
+      c.ellipse(0,0,size*.66,size,0,0,TAU);c.stroke();c.restore()
+    }
     else if(f.k==='n'&&a<.3){const z=a/.3,q=V.cam.P(V.F*f.x,0,f.z);c.fillStyle=`rgba(255,255,255,${.7*(1-z)})`;c.beginPath();c.arc(q[0],q[1],q[2]*(.15+.35*z),0,TAU);c.fill()}}
 }
 // 집중 단추: 화면 오른쪽 아래. 스트로크를 칠수록 테두리가 차고, 가득 차면 눌러서 다음 공을 불꽃 샷으로 친다
@@ -1543,8 +1561,18 @@ function hudDraw(c,V,t){
     c.save();c.translate(cx,cy);c.scale(s,s);otext(c,M.msg.a,0,0,big,st==='fmsg'?'#fff':won||duel||watch?LIME:'#fff');
     pillText(c,M.msg.b,0,big*.95,big*.42,'rgba(9,25,47,.88)','#fff');c.restore()}
   else if(st==='pre'&&N){const left=M.t0-mclk();
-    pillText(c,left<=3.3?`${M.names[op]} 님과 경기`:'상대와 연결하는 중',cx,cy,sm*1.2,'rgba(9,25,47,.88)','#fff');
-    if(M.stake)pillText(c,M.stake,cx,cy-sm*2.5,sm*.95,LIME,INK);
+    if(left<=3.3){
+      c.save();const w=Math.min(352,vw-24);
+      rr(c,cx-w/2,cy-29,w,58,15);c.fillStyle='#0a2036f5';c.fill();
+      c.textAlign='center';c.textBaseline='middle';
+      for(const j of [me,op]){
+        const x=cx+(j===me?-1:1)*w*.255;
+        c.font='bold 17px system-ui';c.fillStyle=j===me?LIME:'#fff';c.fillText(M.names[j],x,cy-9,w*.36);
+        c.font='bold 12px system-ui';c.fillStyle='#b6dee8';c.fillText(M.p[j].st.n,x,cy+12)
+      }
+      c.font='italic bold 15px system-ui';c.fillStyle='#fff';c.fillText('VS',cx,cy);c.restore()
+    }else pillText(c,'상대와 연결하는 중',cx,cy,sm*1.2,'rgba(9,25,47,.88)','#fff');
+    if(M.stake)pillText(c,M.stake,cx,cy-49,sm*.95,LIME,INK);
     if(left<=3.3)otext(c,String(Math.max(1,Math.ceil(left))),cx,cy+big*1.3,big*1.7,LIME)}
   else if(st==='pre'&&watch)pillText(c,'경기를 불러오는 중',cx,cy,sm*1.2,'rgba(9,25,47,.88)','#fff');
   else if(st==='fly'&&M.rally>5)pillText(c,`랠리 ${M.rally}`,vw-10-((c.font=`${sm}px ${DH}`,c.measureText(`랠리 ${M.rally}`).width)+sm*1.1)/2,duel?56:68,sm,'rgba(9,25,47,.8)','#fff');
@@ -1712,6 +1740,16 @@ function drawChar(c,X,Y,u,L,S){
   c.save();c.translate(tw*.03,0);c.scale(sw,1);c.beginPath();c.moveTo(-.28,-.8);c.quadraticCurveTo(-.3,-.93,-.14,-.93);c.lineTo(.14,-.93);c.quadraticCurveTo(.3,-.93,.28,-.8);c.lineTo(.26,-.46);c.quadraticCurveTo(0,-.36,-.26,-.46);c.closePath();c.restore();const cloth=c.createLinearGradient(-.26,-.96,.23,-.47);cloth.addColorStop(0,dk(L.shirt,1.19));cloth.addColorStop(.46,L.shirt);cloth.addColorStop(1,dk(L.shirt,.66));fl(cloth);oln();
   if(u>15&&!S.sit){
     c.save();c.translate(tw*.03,0);c.scale(sw,1);
+    if(L.trim17){
+      for(const s of [-1,1]){
+        c.beginPath();c.moveTo(s*.26,-.82);c.lineTo(s*.14,-.88);c.lineTo(s*.22,-.68);
+        c.closePath();fl(L.racket);st(.018,OL)
+      }
+      if(L.trim17>=3){
+        c.beginPath();c.moveTo(-.235,-.69);c.lineTo(0,-.61);c.lineTo(.235,-.69);
+        st(.06,OL);st(.036,L.racket)
+      }
+    }
     for(const sign of [-1,1]){
       c.beginPath();c.moveTo(sign*.246,-.80);c.quadraticCurveTo(sign*.17,-.69,sign*.198,-.55);
       st(.049,'rgba(0,0,0,.21)');st(.023,L.acc);
@@ -1777,13 +1815,23 @@ function poseOf(V,i,q,u,t,front=false){
   const side=(P,sd)=>{const k=ps(P,sd);return sd===hd?k:grip2(k)};
   let K=RD;
   if(st==='point'||st==='end'){const el=t-(M.msg?M.msg.at:t);
-    if(M.lastW===i){K=ps(PZ.cheer,hd);K.j=Math.abs(Math.sin(el*8.5))*.16;S.face='happy'}else{K=ps(PZ.sad,hd);S.face='sad';S.bob=-.03}}
+    if(M.lastW===i){K=ps(PZ.cheer,hd);const beat=Math.abs(Math.sin(el*(p.st===STY.run?11:7)));K.j=beat*(p.st===STY.run?.22:p.st===STY.wall?.045:.13);
+    if(p.st===STY.hit)K.g[1]+=.19*beat;
+    if(p.st===STY.net)K.tw+=.27*Math.sin(el*6);
+    if(p.st===STY.wall)K.g[1]-=.32;S.face='happy'}else{K=ps(PZ.sad,hd);S.face='sad';S.bob=-.03}}
   else if(sw<0&&p.oh){ // 서브: 준비 → 토스 → 트로피 → 라켓 떨어뜨리기 → 타구
     const z=clamp(1+sw/(WIND/sp),0,1),k=[ps(PZ.s0,hd),ps(PZ.s1,hd),ps(PZ.s2,hd),ps(PZ.s3,hd),contactPose(V,q,u,hd,p.x+p.hx,p.y+p.hy,p.hz,true).P],T=[0,.3,.58,.82,1];
     let n=0;while(n<3&&z>T[n+1])n++;K=pmix(k[n],k[n+1],ez((z-T[n])/(T[n+1]-T[n])));S.face='focus'}
   else if(sw>=0&&sw<.62){ // 친 뒤: 타구 → 네트 쪽으로 뻗기 → 몸 앞을 지나 감아 올리기 → 준비 자세
     const C=contactPose(V,q,u,hd,p.x+p.hx,p.y+p.hy,p.hz,p.oh),kd=p.kd,one=!p.oh&&(kd==='드롭'||kd==='슬라이스'||kd==='로브'||kd==='발리'),d1=one?.13:.1,d2=one?d1:.29,
       F=p.oh?ps(PZ.ofol,hd):side(kd==='드롭'||kd==='슬라이스'?PZ.slice:kd==='로브'?PZ.lob:kd==='발리'?PZ.vfol:PZ.follow,C.sd),E=one?F:p.oh?ps(PZ.oext,hd):side(PZ.ext,C.sd);
+    if(!one&&!p.oh){
+      if(p.st===STY.hit){F.tw+=.22*C.sd;F.h[1]+=.12;E.h[0]+=.08*C.sd}
+      if(p.st===STY.net){F.h[0]*=.68;F.tw*=.64;F.h[1]-=.12}
+      if(p.st===STY.wall){E.c+=.10;F.fs+=.09;F.h[1]+=.09}
+      if(p.st===STY.run){F.j+=.085;F.lx+=.09*C.sd}
+      if(C.sd!==hd){grip2(E);grip2(F)}
+    }
     if(sw<d1)K=pmix(C.P,E,ez(sw/d1));else if(sw<d2)K=pmix(E,F,ez((sw-d1)/(d2-d1)));else{F.a=near(F.a,RD.a);K=pmix(F,RD,ez((sw-d2)/(.62-d2)))}
     if(['강타','스매시','퍼펙트','불꽃 샷'].includes(kd)){
       const thrust=Math.sin(clamp(sw/.34,0,1)*Math.PI);
@@ -1873,7 +1921,8 @@ function sfx(k,p,sh){ // sh: 그 소리를 낸 샷. 종류(kd)와 자세 품질(
     click=(f,v,d)=>noise(d||.012,f,.7,v,'highpass'),body=(a,b,d,v,tp)=>snd(a,d,tp||'triangle',v,b);
   if(k==='hit'){
     if(sh&&sh.by===M?.me&&M.mode!=='watch'&&q>=2){
-      body(460+90*p,175,.057,.115,'sine');click(4650,.064,.009)
+      body(410+145*p,155,.057,.11,'sine');click(4650,.064,.009);
+      body(146+48*p,75,.076,.085,'sine');noise(.028,1150+850*p,2.2,.052)
     }
     if(q===3){click(3400,.2,.02);body(1250,520,.1,.4);snd(260,.09,'sine',.16,110);snd(420,.24,'sawtooth',.05,1500);noise(.2,2400,.9,.09)} // 불꽃 샷: 팡 하고 치솟는 소리
     else if(kd==='스매시'||kd==='강서브'){click(3600,.22,.018);body(1150,430,.1,.42);snd(200,.08,'sine',.18,90)} // 내리꽂는 소리
@@ -2686,7 +2735,7 @@ function fitTitle(){const h=document.querySelector('#lobby h1'),b=$('snd');if(!h
 const onSize=()=>{hero();fitTitle();if(M)rsize()};addEventListener('resize',onSize);addEventListener('orientationchange',()=>setTimeout(onSize,300));fitTitle();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTitle);
 
 const kit=ls.get('arena-kit',{}),jerseys=['#cefc44','#ee5943','#44baff','#fbfcff','#a690ff','#13284c'];
-function dress(l){l.racket=gear10[pass10.kit]?.[2];
+function dress(l){l.trim17=pass10.kit;l.racket=gear10[pass10.kit]?.[2];
  if(kit.color!=null){l.shirt=jerseys[kit.color];l.acc=l.cap=kit.color===5?jerseys[0]:l.shirt;l.shorts=kit.color===5?'#ffffff':'#102037'}
  if(kit.hat!=null)l.hat=kit.hat;
  if(kit.cut!=null)l.cut=kit.cut;
