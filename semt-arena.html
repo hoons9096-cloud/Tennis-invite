@@ -167,7 +167,7 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
   <div id="sheet">
     <section id="home"><div id="vnav"><button data-v="play10" aria-pressed="true">경기</button><button data-v="grow10">성장</button></div>
 <div id="play10" class="vpage">
-<article id="tourCard"><small id="tourLabel"></small><h2 id="tourName"></h2><p id="tourTip"></p><button id="tourGo"></button><details><summary>대회 선택 · 기록</summary><div id="legs"></div><footer id="tourRecord"></footer></details></article>
+<article id="tourCard"><small id="tourLabel"></small><h2 id="tourName"></h2><p id="tourTip"></p><button id="tourGo"></button><div id="today14"></div><details><summary>대회 선택 · 기록</summary><div id="legs"></div><footer id="tourRecord"></footer></details></article>
 
 <div id="online10"><div id="cupbox" hidden></div><div id="play"><button class="go" id="enter">온라인 단식</button><button id="mkroom">방 만들기</button></div><details id="lobbyRooms"><summary>단식 방 목록 · 관전</summary><ul id="rooms"></ul><p id="shared">단식 랭킹과 대전은 S.E.M.T OPEN과 공유합니다.</p></details></div>
 <button id="joinArena">온라인 1대1 · 선수 등록</button>
@@ -180,7 +180,7 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
         <button id="myrec" aria-label="내 점수와 전적 보기"><b id="myrate"></b><small id="mywl"></small></button>
       </div>
       <section id="career10"><small>PLAYER PASS</small><h2 id="lv10"></h2><progress id="xp10" max="100"></progress><p id="careerLine"></p><div id="prizes"></div></section>
-<h3>라켓 컬렉션</h3><div id="racks10"></div><details id="locker"><summary>내 선수 꾸미기 <small>MY KIT</small></summary><div id="studio"><canvas width="260" height="260" id="model"></canvas><div><div id="kits"></div><button id="cut">헤어</button> <button id="cap">모자</button> <button id="resetKit">초기화</button></div></div><small>이 브라우저의 내 경기 화면에 적용됩니다.</small></details><h3>최근 경기</h3><div id="last10"></div><p>성장과 장비는 이 브라우저에 저장되며 경기 능력에 영향을 주지 않습니다.</p></div>
+<section id="season14"><small id="month14"></small><h2 id="record14"></h2><div id="numbers14"></div><div id="cup14"></div><details><summary>지난 시즌 · 개인 기록</summary><div id="archive14"></div><p>투어 완주 경기 기준 · 한국 시간 매월 1일 새 시즌</p></details></section><h3>라켓 컬렉션</h3><div id="racks10"></div><details id="locker"><summary>내 선수 꾸미기 <small>MY KIT</small></summary><div id="studio"><canvas width="260" height="260" id="model"></canvas><div><div id="kits"></div><button id="cut">헤어</button> <button id="cap">모자</button> <button id="resetKit">초기화</button></div></div><small>이 브라우저의 내 경기 화면에 적용됩니다.</small></details><h3>최근 경기</h3><div id="last10"></div><p>성장과 장비는 이 브라우저에 저장되며 경기 능력에 영향을 주지 않습니다.</p></div>
 
 </section>
     <section id="whobox" hidden>
@@ -494,6 +494,17 @@ body.guest #online10,body.guest #me{display:none}
 .vrow small{font:500 13px system-ui;color:#496176;flex:none}
 
 
+#today14{font:650 13px/1.45 system-ui;color:#fff;margin:10px 0 0;text-align:center;word-break:keep-all}
+#today14.done{color:#d4fa51}
+#season14{margin:12px 0;padding:16px;background:linear-gradient(130deg,#0c2437,#114c48);border-radius:18px;color:white}
+#season14 small{font:750 13px system-ui;color:#d6f871}
+#season14 h2{margin:6px 0 12px;font:800 22px system-ui}
+#numbers14{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#numbers14 div{padding:9px 0;border-radius:11px;background:#ffffff12;text-align:center;font:600 12px system-ui;color:#ceebe5}
+#numbers14 b{display:block;color:#fff;font:800 19px system-ui}
+#season14 summary{padding:12px 0 0;min-height:38px;color:#fff;cursor:pointer;font-size:14px}
+#season14 #cup14{font:700 14px system-ui;color:#ddff70;margin-top:12px}
+#season14 #archive14 div,#grow10 #season14 p{font:500 13px/1.65 system-ui;color:#e3faf6;margin:7px 0}
 #exp10{color:#197459;font-size:16px;font-weight:800}
 #sheet{overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 #home button{touch-action:manipulation}
@@ -935,7 +946,7 @@ function recover(i){
     const sh=M.shot,[,,rate,home]=tourStyles[M.leg],atNet=Math.abs(p.y)<6,
       approach=sh.sv?(M.leg===6&&!M.second?.82:rate*.42):Math.abs(sh.l[1])>8?rate:0,
       close=!sh.net&&!sh.flt&&inCourt(sh)&&Math.random()<(atNet?.84:approach);
-    p.plan={at:sh.t+.14,x:sh.l[0]*(close?.37:.16),y:sgn(i)*(close?4.1:home)};return
+    p.plan={at:sh.t+.14,x:sh.l[0]*(close?.37:.16)+(M.cover14||0)*(close?.5:1),y:sgn(i)*(close?4.1:home)};return
   }
   if(M.surface?.night&&i===1&&!M.shot.net&&!M.shot.flt&&inCourt(M.shot)&&Math.abs(M.shot.l[1])>8&&Math.random()<.43){
     p.plan={at:M.shot.t+.12,x:M.shot.l[0]*.38,y:sgn(i)*4.25};return
@@ -2443,7 +2454,7 @@ function endLocal(w,m){
     tour.ace=(tour.ace||0)+m.stat.ace[0];tour.perfect=(tour.perfect||0)+m.stat.perfect[0];tour.played++;tour.long=Math.max(tour.long,m.stat.long);
     if(w===0){tour.won++;tour.clear=Math.max(tour.clear,m.leg+1)}
     leg=w===0&&m.leg<9?m.leg+1:m.leg;
-    ls.set('arena-tour-v1',tour);tourMenu();
+    ls.set('arena-tour-v1',tour);tourMenu();season14();
     $('rnote').textContent=w!==0?(m.stat.df[0]>=2?'더블 폴트 '+m.stat.df[0]+'회 · 두 번째 서브는 중앙을 노려 보세요.':m.stat.ace[1]>=2?'에이스 '+m.stat.ace[1]+'개 허용 · 한 걸음 뒤에서 받아 보세요.':m.rushed>=3?'밀린 타구 '+m.rushed+'회 · 일찍 이동해 공 옆에서 멈춰 보세요.':stages[m.leg][5]):m.leg===9?'🏆 월드 챔피언':stages[leg][0]+' 대회에 도전하세요.';
     $('rnext').textContent=leg!==m.leg?'다음 대회로':'재도전';
   }
@@ -2790,6 +2801,60 @@ const stages=[
  ['SEMT 파이널','에이스',3,2,'net','상대가 앞으로 나오면 로브, 뒤에 서면 짧은 공을 노리세요.']
 ];
 const tour=ls.get('arena-tour-v1',{clear:0,won:0,played:0,long:0});
+const book14=ls.get('arena-season14',{months:{},scout:{},run:0,best:0});
+const goals14=[
+ ['득점',5,m=>m.pts[0]],['위너·에이스',2,m=>m.stat.win[0]+m.stat.ace[0]],
+ ['투어 완주',1,()=>1],['6타 이상 랠리',1,m=>m.tape.filter(r=>r.count>=6).length],
+ ['리턴·랠리 타구',8,m=>m.stat.hits[0]],['투어 승리',1,m=>Number(m.winner===0)],
+ ['깊은 공 9m 이상',3,m=>m.land.filter(p=>!p.sv&&p.i===0&&Math.abs(p.y)>=9).length]
+];
+function date14(now=Date.now()){
+ const d=new Date(now+32400000),day=d.toISOString().slice(0,10);
+ return {day,month:day.slice(0,7),goal:goals14[Math.floor(d.getTime()/86400000)%goals14.length]}
+}
+function daily14(){
+ const {day,goal:[name,n]}=date14(),v=book14.day===day?book14.value:0;
+ const line=$('today14');line.className=v>=n?'done':'';
+ line.textContent=v>=n?'✓ 오늘의 도전 완료 · +30 XP':'오늘 · '+name+' '+v+'/'+n+'  ·  +30 XP'
+}
+function season14(){
+ const {month}=date14(),m=book14.months[month]||{};
+ $('month14').textContent=month.replace('-','년 ')+'월 투어';
+ $('record14').textContent=(m.w||0)+'승 '+((m.n||0)-(m.w||0))+'패';
+ $('numbers14').replaceChildren(...[['최고 연승',m.best],['최장 랠리',m.long],['도전 달성',m.days]].map(([label,n])=>{
+  const cell=el('div');cell.append(el('b','',String(n||0)),label);return cell
+ }));
+ $('cup14').textContent=m.cups?'🏆 이달의 파이널 우승 '+m.cups+'회':tour.clear===10?'🏆 월드투어 챔피언':'월드투어 '+tour.clear+'/10 · 파이널 우승에 도전하세요';
+ $('archive14').replaceChildren(el('div','','현재 '+book14.run+'연승 · 역대 최고 '+book14.best+'연승 · 최장 '+tour.long+'타'),
+ ...Object.keys(book14.months).filter(k=>k<month).sort().reverse().map(k=>{
+ const v=book14.months[k];return el('div','',k+' · '+v.w+'승 '+(v.n-v.w)+'패 · 최장 '+v.long+'타 · 🏆 '+v.cups)
+ }))
+}
+function finish14(m,now=Date.now()){
+ if(!Number.isInteger(m.leg)||m.mode!=='cpu'||!m.ended||m.how||m.logged14)return 0;
+ m.logged14=true;
+ const {day,month,goal:[name,n,count]}=date14(now),won=m.winner===0;
+ const season=book14.months[month]??={n:0,w:0,best:0,run:0,long:0,cups:0,days:0};
+ season.n++;season.w+=Number(won);season.run=won?season.run+1:0;
+ season.best=Math.max(season.best,season.run);season.long=Math.max(season.long,m.stat.long);
+ if(won&&m.leg===9)season.cups++;
+ book14.run=won?book14.run+1:0;book14.best=Math.max(book14.best,book14.run);
+ if(book14.day!==day){book14.day=day;book14.value=0}
+ const before=book14.value;book14.value=Math.min(n,before+count(m));
+ const bonus=before<n&&book14.value===n;
+ if(bonus)season.days++;
+ const shots=m.land.filter(p=>!p.sv&&p.i===0&&Math.abs(p.x)>1);
+ if(shots.length>=5){
+  const bias=shots.reduce((s,p)=>s+Math.sign(p.x),0)/shots.length;
+  book14.scout[m.leg]=.35*(book14.scout[m.leg]||0)+.65*bias
+ }
+ ls.set('arena-season14',book14);daily14();
+ return bonus?30:0
+}
+function readSide14(i){
+ const bias=book14.scout[i]||0;
+ return i>=2&&Math.abs(bias)>=.32?Math.sign(bias)*Math.min(.64,Math.abs(bias)*.8):0
+}
 let leg=Math.min(stages.length-1,tour.clear);
 function tourMenu(){
  const [venue,rival,courtId,level,style,tip]=stages[leg],l=legs[courtId];
@@ -2797,7 +2862,9 @@ function tourMenu(){
  $('prizes').replaceChildren(...[['첫 승',tour.won,1],['랠리 20타',tour.long,20],['에이스 5개',tour.ace||0,5],['퍼펙트 30회',tour.perfect||0,30]].map(([label,count,goal])=>el('span',count>=goal?'earned':'',count>=goal?'✓ '+label:label+' · '+count+'/'+goal)));
  $('tourLabel').textContent=(leg<4?'CLUB TOUR':'WORLD TOUR')+'   /   '+String(leg+1).padStart(2,'0')+' OF 10 · '+tourStyles[leg][0];
  $('tourName').textContent=venue+'  ·  '+rival;
- $('tourTip').textContent=tip;
+ daily14();
+ const shift=readSide14(leg);
+ $('tourTip').textContent=shift?rival+'가 '+(shift>0?'오른쪽':'왼쪽')+'을 지켜요. 반대쪽을 노려 보세요.':tip;
  $('legs').replaceChildren(...stages.map(([name],i)=>{
  const b=el('button','',(i<tour.clear?'✓ ':'')+(i+1)+' '+name);b.disabled=i>tour.clear;b.setAttribute('aria-pressed',i===leg);b.onclick=()=>{leg=i;tourMenu();$('tourCard').querySelector('details').open=false};return b
  }));
@@ -2808,6 +2875,7 @@ function tourMenu(){
 function startTour(){
  const [venue,rival,k,level,style]=stages[leg],l=legs[k];A.game='cpu';
  newMatch({mode:'cpu',surface:l,leg,names:[A.name||'게스트',rival],styles:[A.sty,style],ai:[AUTO,level],me:0,pad:[!A.easy&&A.ctl==='pad',false],len:'tb',sp:[.72,.86,.94,.96,.89,.93,.96,.98,1,1.02][leg],onEnd:endLocal});
+ M.cover14=readSide14(leg);
  court('','멈춤',A.lk,leg+21);
 }
 $('joinArena').onclick=()=>modal('namebox');$('guest').onclick=()=>{document.body.classList.add('guest');modal(null);$('sheet').scrollTop=0};
@@ -2818,6 +2886,7 @@ const gear10=[['클래식',1,'#f6ffff'],['민트',2,'#36f1bf'],['선셋',3,'#ff7
 const pass10=ls.get('arena-pass10',{xp:0,kit:0,history:[],teams:[]}),level10=()=>Math.min(100,1+Math.floor(pass10.xp/100));
 function row10(a,b){const r=el('div','vrow');r.append(el('span','',a),el('small','',b));return r}
 function progress10(){
+ season14();
  const lv=level10();
  $('lv10').textContent='Lv. '+lv+'  ·  '+(lv<5?'루키':lv<12?'챌린저':lv<30?'마스터':'레전드');
  $('xp10').value=lv===100?100:pass10.xp%100;
@@ -2835,7 +2904,7 @@ function progress10(){
 function reward10(m){
  $('exp10').textContent='';
  if(m.paid||m.mode==='duel'||m.mode==='watch'||m.how||m.winner==null||!m.ended)return;
- m.paid=true;const win=m.winner===m.me,lv=level10(),xp=20+(win?20:0)+(m.stat.long>=10?5:0)+(m.leg===tour.clear&&win?20:0);
+ m.paid=true;const win=m.winner===m.me,lv=level10(),bonus=finish14(m),xp=20+bonus+(win?20:0)+(m.stat.long>=10?5:0)+(m.leg===tour.clear&&win?20:0);
  const scores=m.len==='tb'?m.pts:m.gms;
  pass10.xp+=xp;pass10.history.unshift({mode:Number.isInteger(m.leg)?stages[m.leg][0]:m.mode==='net'?'단식':'연습',rival:m.names[1-m.me],win,score:scores[m.me]+'–'+scores[1-m.me],xp});
  pass10.history.length=Math.min(10,pass10.history.length);
@@ -2845,7 +2914,7 @@ function reward10(m){
 
  ls.set('arena-pass10',pass10);progress10();
  const prize=gear10.find(g=>g[1]>lv&&g[1]<=level10());
- $('exp10').textContent='+'+xp+' XP   ·   Lv. '+level10()+(prize?'  ·  '+prize[0]+' 라켓 획득':'')
+ $('exp10').textContent='+'+xp+' XP   ·   Lv. '+level10()+(bonus?' · 오늘의 도전 +30 포함':'')+(prize?'  ·  '+prize[0]+' 라켓 획득':'')
 }
 
 
@@ -2918,6 +2987,9 @@ progress10();
 
 /* 시작 */
 function boot(d){
+  let daySeen=date14().day;
+  function refreshDay(){const key=date14().day;if(key!==daySeen){daySeen=key;daily14();season14()}}
+  setInterval(refreshDay,30000);document.addEventListener('visibilitychange',refreshDay);
   if(d&&d.name&&!A.name)A.name=d.name;
   hero();if(document.fonts)document.fonts.ready.then(()=>{hero();if(M)rsize()});
   if(d&&d.msg)$('msg').value=d.msg;
