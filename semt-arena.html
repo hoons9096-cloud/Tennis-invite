@@ -720,10 +720,15 @@ function doServe(i,e,ax){
   if(e>(M.second?.95:.62)){const long=Math.random()<.5;
     return author(mkShot(i,p.x,y0,2.7,M.box*rnd(1.2,3),-s*(long?rnd(7.4,8.6):rnd(4,5)),17,{sv:1,box:M.box,flt:1,net:long?0:1,w:WIND}))}
   const ace=e<.17,y=-s*(ace?rnd(5.2,6.1):rnd(4,5.6));let x=M.box*(ace?(Math.random()<.5?rnd(3.3,3.85):rnd(.35,.8)):rnd(1.1,3));
+  const opponent=i===1&&Number.isInteger(M.leg)&&p.ai!=null;
+  if(opponent&&!M.second&&Math.random()<tourStyles[M.leg][1]){
+    const wide=Math.abs(M.p[0].x)<2.1||Math.random()<(M.leg===6?.74:.46);
+    x=M.box*(wide?rnd(3.12,3.72):rnd(.48,1.12))
+  }
   if(ax!=null&&isFinite(ax)){ // 조준한 서브: 타이밍이 어긋날수록 흩어지고, 옆줄 밖으로 나가면 폴트
     const m=clamp(M.box*ax,.35,3.85)+rnd(-1,1)*(.2+e*1.7);x=M.box*Math.max(.15,m);
     if(m>4.05)return author(mkShot(i,p.x,y0,2.7,x,y,17,{sv:1,box:M.box,flt:1,net:0,w:WIND}))}
-  author(mkShot(i,p.x,y0,2.7,x,y,(ace?24.5:M.second?14.5:17)*(.5+.5*p.st.pow)*(p.ai!=null&&M.p[1-i].pad?PADAI.pace[p.ai]:1),{sv:1,box:M.box,kd:ace?'강서브':'',w:WIND}));
+  author(mkShot(i,p.x,y0,2.7,x,y,(ace?24.5:M.second?14.5:opponent&&M.leg===4?21:17)*(.5+.5*p.st.pow)*(p.ai!=null&&M.p[1-i].pad?PADAI.pace[p.ai]:1),{sv:1,box:M.box,kd:ace?'강서브':'',w:WIND}));
 }
 function author(ev){ev.n=M.n+1;ev.t=r3(td()+(ev.w||0));apply(ev);if(M.net)netEvent(ev)}
 function fxAdd(f){f.at=perf();M.fx.push(f);if(M.fx.length>40)M.fx.shift()}
@@ -734,6 +739,7 @@ function apply(ev){
   const p=M.p[ev.by],lead=Math.max(0,ev.t-td())/M.sp;
   Object.assign(p,{sw:-lead,oh:!!ev.sv||ev.kd==='스매시',kd:ev.kd||'',hx:ev.o[0]-p.x,hy:ev.o[1]-p.y,hz:ev.o[2]});p.side=p.hx>=0?1:-1;
   Object.assign(M,{shot:ev,pb:0,pd:9,rally:ev.sv?1:M.rally+1,st:ev.flt?'fault':'fly',msg:null,kind:(ev.kd||(ev.q===0&&p.loc&&p.ai==null?'밀림':''))+(ev.tg?' · '+ev.tg:''),kt:perf()+lead,due:true,walk:false,netHit:false});
+  if(Number.isInteger(M.leg)&&ev.by===0&&!ev.sv&&ev.q===0)M.rushed=(M.rushed||0)+1;
   if(!ev.sv){M.stat.hits[ev.by]++;if(ev.q===2)M.stat.perfect[ev.by]++}
   if(ev.sv&&!ev.flt&&!ev.net&&inCourt(ev))M.stat.fast[ev.by]=Math.max(M.stat.fast[ev.by],Math.round(3.6*Math.hypot(ev.l[0]-ev.o[0],ev.l[1]-ev.o[1])/ev.T));
   M.stat.long=Math.max(M.stat.long,M.rally);
@@ -793,14 +799,7 @@ function hit(i,B){
     if((si.kd==='막기'||(vin<PADAI.vin&&din<PADAI.din&&din>3.8))&&Math.random()<PADAI.atk[p.ai]){atk=true;tx=(M.p[1-i].x>=0?-1:1)*rnd(3,3.7);d=rnd(9.4,10.7);v=PADAI.av*p.st.pow;kd='강타'}
     else if(still&&!atNet&&Math.abs(p.y)<12.6&&Math.abs(M.p[1-i].y)>11.6&&Math.random()<PADAI.drop[p.ai]){d=rnd(2.4,3.5);v=10.5;kd='드롭';tx=(M.p[1-i].x>=0?-1:1)*rnd(1,2.6)}}
 
-  if(M.leg>=4&&i===1&&p.ai!=null&&base&&ql!==0&&ql!==3){
-    const angle=M.p[0].x>=0?-1:1,roll=Math.random();
-    if(M.leg===5&&roll<.38){d=10.7;v=16.5;kd='스핀';tx=angle*3}
-    else if((M.leg===6||M.leg===9)&&atNet){tx=angle*3.55;d=6.8;v=19}
-    else if((M.leg===4||M.leg===7)&&roll<.42){tx=angle*3.4;v=23;kd='강타'}
-    else if(M.leg===8&&Math.abs(M.p[0].vx)>3){tx=-Math.sign(M.p[0].vx)*3.45;v=19}
-  }
-  if(M.surface&&i===1&&p.ai!=null&&ql!==0&&ql!==3&&!net&&kd!=='스매시'){
+  if(M.surface&&!Number.isInteger(M.leg)&&i===1&&p.ai!=null&&ql!==0&&ql!==3&&!net&&kd!=='스매시'){
     const rival=M.p[0],depth=Math.abs(rival.y),open=rival.x>=0?-1:1,
           wrongFoot=Math.abs(rival.vx)>4&&rival.x*rival.vx<0,
           side=wrongFoot&&Math.random()<.55?-open:open;
@@ -816,16 +815,32 @@ function hit(i,B){
       }
     }
   }
-  // Tour opponents build a two-shot pattern only after actually moving the receiver wide.
-  if(i===1&&M.leg>=2&&p.ai!=null&&si&&!si.sv&&base&&ql>0&&ql<3&&!atNet&&kd!=='드롭'&&kd!=='로브'){
-    const r=M.p[0],wide=Math.abs(r.x)>2.25,follow=p.setupSide===Math.sign(r.x)&&wide;
-    if(follow&&Math.abs(r.y)>7&&Math.random()<[.32,.55,.72][p.ai]){
-      const behind=r.x*r.vx< -8&&Math.random()<.42;
-      tx=(behind?1:-1)*Math.sign(r.x)*rnd(2.75,3.45);
-      d=rnd(8.3,10.35);v=Math.min(v,21.5)
-    }
-    p.setupSide=Math.abs(tx)>2.5?Math.sign(tx):0
+  // Only one tactical decision per shot. Preserve stretched hits, smashes and charged shots.
+  if(i===1&&Number.isInteger(M.leg)&&p.ai!=null&&base&&ql>0&&ql<3&&!net){
+    const r=M.p[0],n=M.leg,deep=Math.abs(r.y),roll=Math.random(),
+      open=Math.abs(r.x)<.5?(Math.random()<.5?-1:1):-Math.sign(r.x),
+      returning=r.x*r.vx< -6,follow=p.setupSide===Math.sign(r.x)&&Math.abs(r.x)>2.25;
+    if(!atNet&&deep<5.6&&roll<(n===5?.73:n===0?.15:.43)){
+      kd='로브';tx=open*rnd(1.25,2.6);d=rnd(9.1,10.4);v=10.4
+    }else if(!atNet&&!si.sv&&deep>11.8&&roll<([2,5,9].includes(n)?.32:n===0?.02:.11)){
+      kd='드롭';tx=open*rnd(1.3,2.55);d=rnd(3,4);v=10.7
+    }else if(atNet){
+      tx=open*rnd(2.05,n<2?2.8:3.56);d=rnd(5.3,8.4);if(volley)kd='발리'
+    }else if(n===0){
+      tx=clamp(tx*.74,-2.65,2.65);v=Math.min(v,16);d=rnd(7.8,9.7);kd=''
+    }else if(n===8&&returning&&Math.random()<.73){
+      tx=-open*rnd(2.6,3.45);v=19.6;d=9.6
+    }else if(follow&&roll<.58){
+      tx=open*rnd(2.75,3.45);d=rnd(8.3,10.35);v=Math.min(v,21.5)
+    }else if(n===5){
+      d=rnd(9.9,10.85);v=16.8;kd='스핀';tx=open*rnd(1.2,3)
+    }else if(n===2&&roll<.62){
+      d=rnd(6.6,8.6);tx=open*rnd(2.55,3.4);v=19
+    }else if([1,4,7,9].includes(n)&&roll<(n===1?.34:.59)){
+      tx=open*rnd(n===7?3:2,n===1?2.9:3.55);v=n===1?19:22.3;d=rnd(9,10.75);kd='강타'
+    }else if(roll<.68){tx=open*rnd(1.85,3.3);d=rnd(8.8,10.5)}
   }
+  if(i===1&&Number.isInteger(M.leg))p.setupSide=Math.abs(tx)>2.5?Math.sign(tx):0;
   if(p.ai!=null){const eg=vp?PADAI.edge[p.ai]:3.7;tx=clamp(tx,-eg,eg); // 컴퓨터는 일부러 실수를 섞는다
     const pe=vp?LV[p.ai].ue*PADAI.ue[p.ai]*(1+Math.min(M.rally,30)*PADAI.gr)*(PADAI.e0+PADAI.e1[p.ai]*mv)*(atk?.6:1):LV[p.ai].ue*(1+M.rally*.08)*(.6+.8*mv),r=Math.random();
     if(r<pe*.45)net=1;else if(r<pe){if(Math.random()<.5)d=rnd(12.3,13.5);else tx=(tx<0?-1:1)*rnd(4.5,5.3)}
@@ -877,7 +892,12 @@ function meetAt(i){
   let u=v1/GR*1.1; // 튄 뒤 꼭대기를 막 지난 곳에서 받는다. 높이 튀는 공은 내려올 때, 그게 코트 밖이면 올라올 때 받는다
   if(v1*v1/(2*GR)>3){const q=Math.sqrt(v1*v1-2*GR*2.9);u=(v1+q)/GR;if(Math.abs(ly+(M?.surface?.speed??.7)*vy*u)>14.6)u=(v1-q)/GR}
   let x=lx+(M?.surface?.speed??.7)*vx*u,y=ly+(M?.surface?.speed??.7)*vy*u;
-  if(Math.abs(p.y)<6&&!sh.sv&&T<1.5){const tn=(p.y-y0)/vy;if(z0+vz*tn-GR/2*tn*tn<3.2){x=x0+vx*tn;y=p.y}}
+  const closing=i===1&&Number.isInteger(M.leg)&&p.plan&&Math.abs(p.plan.y)<5&&Math.abs(p.y)<9;
+  if((Math.abs(p.y)<6||closing)&&!sh.sv&&T<1.5){
+    const line=closing?sgn(i)*clamp(Math.abs(p.y)-1.45,3.8,6.8):p.y;
+    const tn=(line-y0)/vy,height=z0+vz*tn-GR/2*tn*tn;
+    if(tn>0&&tn<T&&height>.28&&height<3.2){x=x0+vx*tn;y=line}
+  }
   return[x,y];
 }
 function plan(i){
@@ -889,7 +909,13 @@ function plan(i){
 }
 function recover(i){
   const p=M.p[i];if(p.ai==null||!p.loc)return;
-  if((M.surface?.night||M.leg===6)&&i===1&&!M.shot.net&&!M.shot.flt&&inCourt(M.shot)&&Math.abs(M.shot.l[1])>8&&Math.random()<.43){
+  if(i===1&&Number.isInteger(M.leg)){
+    const sh=M.shot,[,,rate,home]=tourStyles[M.leg],atNet=Math.abs(p.y)<6,
+      approach=sh.sv?(M.leg===6&&!M.second?.82:rate*.42):Math.abs(sh.l[1])>8?rate:0,
+      close=!sh.net&&!sh.flt&&inCourt(sh)&&Math.random()<(atNet?.84:approach);
+    p.plan={at:sh.t+.14,x:sh.l[0]*(close?.37:.16),y:sgn(i)*(close?4.1:home)};return
+  }
+  if(M.surface?.night&&i===1&&!M.shot.net&&!M.shot.flt&&inCourt(M.shot)&&Math.abs(M.shot.l[1])>8&&Math.random()<.43){
     p.plan={at:M.shot.t+.12,x:M.shot.l[0]*.38,y:sgn(i)*4.25};return
   }
   p.plan={at:M.shot.t+.15,x:M.p[1-i].pad?p.x*PADAI.stay[p.ai]+M.shot.l[0]*.1:M.shot.l[0]*.15,y:sgn(i)*(Math.abs(p.y)<7.5&&Math.random()<.7?4.2:12.1)};
@@ -1645,6 +1671,14 @@ function poseOf(V,i,q,u,t,front=false){
     S.bob+=Math.abs(Math.sin(S.rp))*.043*S.ra;
     K.tw+=.115*Math.sin(S.rp)*S.ra;K.c+=.055*S.ra;K.lx+=.085*S.mvx;
   }
+  if(st==='fly'&&sw>.38){
+    const brake=clamp(-(p.tx-p.x)*p.vx/5,0,1),load=Math.max(brake,clamp((S.ra-.45)*1.8,0,1)*clamp(1-Math.abs(p.tx-p.x),0,1));
+    S.lean-=load*S.mvx*.52;K.fs+=load*.065;K.c+=load*.055;
+    if(sh.by!==i&&!sh.net){
+      const age=M.p[1-i].sw,land=age>.17&&age<.39?Math.sin((age-.17)/.22*Math.PI):0;
+      K.c+=land*.062;K.fs+=land*.055
+    }
+  }
   S.blink=(t*1000+i*1700)%3700<130;if(!S.bob&&S.ra<.1)S.bob=Math.sin(t*2.3+i*2)*.009; // 가만히 있을 때 숨쉬듯 살짝 움직인다
   return Object.assign(S,{K,tw:K.tw,c:K.c,j:K.j,lx:K.lx,fs:K.fs,str:K.str});
 }
@@ -2292,7 +2326,7 @@ function endLocal(w,m){
     if(w===0){tour.won++;tour.clear=Math.max(tour.clear,m.leg+1)}
     leg=w===0&&m.leg<9?m.leg+1:m.leg;
     ls.set('arena-tour-v1',tour);tourMenu();
-    $('rnote').textContent=w!==0?'다시 도전해 보세요.':m.leg===9?'🏆 월드 챔피언':stages[leg][0]+' 대회에 도전하세요.';
+    $('rnote').textContent=w!==0?(m.stat.df[0]>=2?'더블 폴트 '+m.stat.df[0]+'회 · 두 번째 서브는 중앙을 노려 보세요.':m.stat.ace[1]>=2?'에이스 '+m.stat.ace[1]+'개 허용 · 한 걸음 뒤에서 받아 보세요.':m.rushed>=3?'밀린 타구 '+m.rushed+'회 · 일찍 이동해 공 옆에서 멈춰 보세요.':stages[m.leg][5]):m.leg===9?'🏆 월드 챔피언':stages[leg][0]+' 대회에 도전하세요.';
     $('rnext').textContent=leg!==m.leg?'다음 대회로':'재도전';
   }
   modal('res');[600,760,960].forEach((f,i)=>setTimeout(()=>snd(f,.2),i*140));
@@ -2591,8 +2625,14 @@ const legs=[
   {name:'잔디',rival:'레오',style:'run',tip:'낮고 빠른 바운드에 맞춰 한발 먼저 움직이세요.',speed:.79,bounce:.66,colors:['#65a882','#388361','#22664c']},
   {name:'야간',night:true,rival:'노아',style:'net',tip:'네트로 전진하는 노아를 로브와 패싱샷으로 공략하세요.',speed:.73,bounce:.74,colors:['#448ccc','#2854a7','#282e7d']}
 ];
+// Tour identity: serve placement, approach rate and home depth in metres.
+const tourStyles=[
+ ['수비형',.05,.02,12.3],['강타형',.28,.1,11.7],['속공형',.46,.21,10.9],
+ ['네트 압박',.54,.53,10.8],['서브 승부',.85,.14,11.6],['긴 랠리',.25,.035,12.6],
+ ['서브 앤 발리',.68,.65,10.4],['코너 공략',.53,.18,11.8],['역동작 공략',.4,.12,11.4],['올라운더',.58,.4,11.2]
+];
 const stages=[
- ['월촌 클레이','루카',0,0,'wall','공을 기다렸다가 몸 옆에서 쳐 보세요.'],
+ ['월촌 클레이','루카',0,0,'wall','공이 몸 옆에 오기 전에 멈추면 강하게 칠 수 있어요.'],
  ['대구 하드','카이',1,1,'hit','강타를 받고 중앙으로 복귀하세요.'],
  ['잔디 오픈','레오',2,2,'run','낮고 빠른 공에 한발 먼저 이동하세요.'],
  ['야간 결승','노아',3,2,'net','네트에 붙으면 뒤로 물러나 로브를 노리세요.'],
@@ -2600,8 +2640,8 @@ const stages=[
  ['파리','루이',0,2,'wall','긴 랠리에서 짧은 공으로 상대를 불러내세요.'],
  ['런던','테오',2,2,'net','전진하는 상대의 옆을 노리세요.'],
  ['뉴욕','제이',3,2,'hit','구석 강타를 막고 반대쪽으로 보내세요.'],
- ['상하이','린',1,2,'run','역동작을 유도해 빈 공간을 만드세요.'],
- ['SEMT 파이널','에이스',3,2,'net','발리와 강타를 번갈아 쓰는 최종 상대입니다.']
+ ['상하이','린',1,2,'run','중앙으로 너무 빨리 돌아가면 린이 같은 쪽을 다시 노려요.'],
+ ['SEMT 파이널','에이스',3,2,'net','상대가 앞으로 나오면 로브, 뒤에 서면 짧은 공을 노리세요.']
 ];
 const tour=ls.get('arena-tour-v1',{clear:0,won:0,played:0,long:0});
 let leg=Math.min(stages.length-1,tour.clear);
@@ -2609,7 +2649,7 @@ function tourMenu(){
  const [venue,rival,courtId,level,style,tip]=stages[leg],l=legs[courtId];
  $('tourCard').dataset.tone=['clay','hard','grass','night'][courtId];
  $('prizes').replaceChildren(...[['첫 승',tour.won,1],['랠리 20타',tour.long,20],['에이스 5개',tour.ace||0,5],['퍼펙트 30회',tour.perfect||0,30]].map(([label,count,goal])=>el('span',count>=goal?'earned':'',count>=goal?'✓ '+label:label+' · '+count+'/'+goal)));
- $('tourLabel').textContent=(leg<4?'CLUB TOUR':'WORLD TOUR')+'   /   '+String(leg+1).padStart(2,'0')+' OF 10';
+ $('tourLabel').textContent=(leg<4?'CLUB TOUR':'WORLD TOUR')+'   /   '+String(leg+1).padStart(2,'0')+' OF 10 · '+tourStyles[leg][0];
  $('tourName').textContent=venue+'  ·  '+rival;
  $('tourTip').textContent=tip;
  $('legs').replaceChildren(...stages.map(([name],i)=>{
