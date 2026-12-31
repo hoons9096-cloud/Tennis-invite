@@ -172,7 +172,7 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
 <div id="online10"><div id="cupbox" hidden></div><div id="play"><button class="go" id="enter">온라인 단식</button><button id="mkroom">방 만들기</button></div><details id="lobbyRooms"><summary>단식 방 목록 · 관전</summary><ul id="rooms"></ul><p id="shared">단식 랭킹과 대전은 S.E.M.T OPEN과 공유합니다.</p></details></div>
 <button id="joinArena">온라인 1대1 · 선수 등록</button>
 <details id="train10"><summary>다른 연습 · 조작 설정</summary><div class="two" id="solo"><button id="cpu">컴퓨터와 연습</button><button id="duel">한 폰으로 둘이</button></div>
-<label><input id="simple10" type="checkbox"> 한 손 모드</label><p>빈 곳을 끌어 이동하고, 공이 오면 자동으로 칩니다. 혼자 할 때 서브와 집중 샷을 도와줍니다.</p><label>이동 감도 <input type="range" min="80" max="180" step="10" id="sense10"><output id="sensVal"></output></label></details></div>
+<label><input id="simple10" type="checkbox"> 한 손 모드</label><p>빈 곳을 끌어 이동하고, 공이 오면 자동으로 칩니다. 혼자 할 때는 터치하면 상대가 서브합니다. 연두색 원이 작아질 때 공이 튑니다.</p><label>이동 감도 <input type="range" min="80" max="180" step="10" id="sense10"><output id="sensVal"></output></label></details></div>
 <div id="grow10" class="vpage" hidden>
 <div id="me">
         <button id="face" aria-label="내 캐릭터 모습 바꾸기"></button>
@@ -689,8 +689,8 @@ function newMatch(o){ // mode cpu|duel|net, names, styles, ai:[수준|null], loc
 const mclk=()=>perf()+M.skew,ts=()=>(mclk()-M.t0)*M.sp,td=()=>ts()-M.d;
 function place(p,x,y,jump){if(!p.loc)return;p.tx=x;p.ty=y;p.plan=null;if(jump){p.x=x;p.y=y;p.vx=p.vy=0}}
 function newPoint(first){ // 첫 점은 제자리에 세우고, 그다음부터는 걸어서 자리로 간다
-  const s=sgn(M.srv),rx=s*(M.tot%2?-1:1);
-  Object.assign(M,{box:-rx,st:'serve',shot:null,ball:null,rally:0,msg:null,sv0:perf(),wait:rnd(1.2,2.2),walk:first!==true,walk0:perf(),due:false});
+  M.p[1].setupSide=0;const s=sgn(M.srv),rx=s*(M.tot%2?-1:1);
+  Object.assign(M,{ready:false,box:-rx,st:'serve',shot:null,ball:null,rally:0,msg:null,sv0:perf(),wait:rnd(1.2,2.2),walk:first!==true,walk0:perf(),due:false});
 
 
 
@@ -698,6 +698,13 @@ function newPoint(first){ // 첫 점은 제자리에 세우고, 그다음부터�
   place(M.p[M.srv],rx*1.3,s*12.4,first===true);place(M.p[1-M.srv],-rx*3,-s*12.9,first===true);
 }
 const ringR=()=>3.4-2.9*(((perf()-M.sv0)*.62)%1);
+function awaitReturn(){
+  return M.assist&&M.st==='serve'&&M.srv!==M.me&&!M.ready&&!M.second&&M.p[M.me].ai==null
+}
+function readyReturn(){
+  if(!awaitReturn())return;
+  M.ready=true;M.sv0=perf();M.wait=.72
+}
 function serveTap(i,ax){ // ax: 누른 곳의 코트 가로 위치. 그쪽으로 서브가 간다
   if(M?.assist&&M.st==='serve'&&!M.walk&&M.srv===i&&M.p[i].ai==null&&!M.ended){doServe(i,Math.min(.38,Math.abs(ringR()-1.1)),M.box*clamp(Math.abs(ax??2),.88,3.15));return true}
   if(!M||M.ended||M.st!=='serve'||M.walk||i!==M.srv||!M.p[i].loc||M.p[i].ai!=null||perf()-M.sv0<.45)return false;
@@ -736,6 +743,7 @@ function apply(ev){
 }
 function contact(){ // 라켓에 공이 맞는 순간
   const sh=M.shot,pw=clamp((Math.hypot(sh.l[0]-sh.o[0],sh.l[1]-sh.o[1])/sh.T-9)/15,0,1);M.due=false;
+  if(M.assist&&sh.by===M.me&&!A.mute&&sh.q>=2&&typeof navigator!=='undefined'&&navigator.vibrate)navigator.vibrate(sh.q===3?22:12);
   sfx('hit',pw,sh);fxAdd({k:'h',x:sh.o[0],y:sh.o[1],z:sh.o[2],pw,kd:sh.kd||'',q:sh.q|0});
 }
 function say(a,b,dur,then){M.msg={a,b,at:perf(),end:perf()+dur,then}}
@@ -807,6 +815,16 @@ function hit(i,B){
         if(atNet&&volley)kd='발리';
       }
     }
+  }
+  // Tour opponents build a two-shot pattern only after actually moving the receiver wide.
+  if(i===1&&M.leg>=2&&p.ai!=null&&si&&!si.sv&&base&&ql>0&&ql<3&&!atNet&&kd!=='드롭'&&kd!=='로브'){
+    const r=M.p[0],wide=Math.abs(r.x)>2.25,follow=p.setupSide===Math.sign(r.x)&&wide;
+    if(follow&&Math.abs(r.y)>7&&Math.random()<[.32,.55,.72][p.ai]){
+      const behind=r.x*r.vx< -8&&Math.random()<.42;
+      tx=(behind?1:-1)*Math.sign(r.x)*rnd(2.75,3.45);
+      d=rnd(8.3,10.35);v=Math.min(v,21.5)
+    }
+    p.setupSide=Math.abs(tx)>2.5?Math.sign(tx):0
   }
   if(p.ai!=null){const eg=vp?PADAI.edge[p.ai]:3.7;tx=clamp(tx,-eg,eg); // 컴퓨터는 일부러 실수를 섞는다
     const pe=vp?LV[p.ai].ue*PADAI.ue[p.ai]*(1+Math.min(M.rally,30)*PADAI.gr)*(PADAI.e0+PADAI.e1[p.ai]*mv)*(atk?.6:1):LV[p.ai].ue*(1+M.rally*.08)*(.6+.8*mv),r=Math.random();
@@ -944,6 +962,7 @@ function tick(dt){
     if(M.walk){const far=Math.hypot(p.tx-p.x,p.ty-p.y)>.3,late=perf()-M.walk0>2.8;
       if(!p.loc||!far||late){if(p.loc&&far){p.x=p.tx;p.y=p.ty}M.walk=false;M.sv0=perf();M.wait=rnd(1.2,2.2)}return}
 
+    if(awaitReturn())return;
     if(p.loc&&p.ai!=null&&perf()-M.sv0>M.wait){const L=LV[p.ai];doServe(M.srv,Math.random()<L.srv?.1:Math.random()<.12&&!M.second?.99:.4)}
     return}
   if(M.st!=='fly'&&M.st!=='fault'){if(M.shot)M.ball=ballAt(M.shot,Math.max(0,td()-M.shot.t));return}
@@ -1262,7 +1281,13 @@ function scene(c,V,t){
   if(st==='serve')hold=M.srv;else if(sh&&sh.sv&&M.due){hold=sh.by;toss=clamp(1-(sh.t-td())/WIND,0,1)}else if(sh&&M.ball)B=M.ball;
   // 떨어질 자리
   if(st==='fly'&&B&&B.b===0&&!sh.net){const q=P(sh.l[0],sh.l[1],0),a=Math.abs(P(sh.l[0]+.6,sh.l[1],0)[0]-q[0]),b=Math.abs(P(sh.l[0],sh.l[1]+.6,0)[1]-q[1]),mine=sh.by!==V.i;
-    c.save();c.setLineDash([5,4]);c.lineWidth=mine?2.2:1.5;c.strokeStyle=`rgba(255,255,255,${mine?.95:.45})`;c.beginPath();c.ellipse(q[0],q[1],a,b,0,0,TAU);c.stroke();c.restore()}
+    if(mine&&M.assist&&!sh.flt){
+      const left=clamp((sh.t+sh.T-td())/sh.T,0,1),scale=1+left*.9;
+      c.save();c.beginPath();c.ellipse(q[0],q[1],a*scale,b*scale,0,0,TAU);
+      c.fillStyle='rgba(215,255,76,.14)';c.fill();c.lineWidth=4;c.strokeStyle='rgba(8,30,38,.46)';c.stroke();
+      c.lineWidth=2;c.strokeStyle=LIME;c.stroke();c.restore()
+    }else{
+    c.save();c.setLineDash([5,4]);c.lineWidth=mine?2.2:1.5;c.strokeStyle=`rgba(255,255,255,${mine?.95:.45})`;c.beginPath();c.ellipse(q[0],q[1],a,b,0,0,TAU);c.stroke();c.restore()}}
   // 스틱·단추 조작: 스윙 중에는 공을 보낼 곳, 그 전에는 누를 때를 알려 주는 원
   {const p=M.p[V.i];
     if(p.pad&&st==='fly'&&sh&&sh.by!==V.i&&!sh.net&&!sh.flt){const s=sgn(V.i);
@@ -1393,7 +1418,7 @@ function hudDraw(c,V,t){
   // 서브 안내
   if(st==='serve'&&!M.msg){const p=M.p[M.srv],mine=M.srv===me&&p.loc&&p.ai==null;
     if(mine&&!M.walk)pillText(c,M.assist?'가볍게 탭해 서브 · 끌어서 이동':p.pad?(M.second?'세컨드 서브 · 원이 겹칠 때 단추':'원이 겹칠 때 구질 단추를 누르세요'):M.second?'세컨드 서브 · 원이 겹칠 때 보낼 쪽을 누르세요':'원이 겹칠 때, 보낼 쪽을 누르세요',cx,p.pad?vh*.47:vh-sm*1.5,sm,'rgba(9,25,47,.88)','#fff');
-    else if((M.srv!==me||watch)&&!duel)pillText(c,`${M.names[M.srv]} 서브`,cx,watch||M.p[V.i].pad?vh*.47:vh-sm*1.5,sm,'rgba(9,25,47,.8)','#fff')} // 아래에 조작판이나 채팅창이 있으면 가운데에 쓴다
+    else if((M.srv!==me||watch)&&!duel)pillText(c,awaitReturn()?"터치하면 상대가 서브합니다":`${M.names[M.srv]} 서브`,cx,watch||M.p[V.i].pad?vh*.47:vh-sm*1.5,sm,'rgba(9,25,47,.8)','#fff')} // 아래에 조작판이나 채팅창이 있으면 가운데에 쓴다
   if(N&&N.lag&&st!=='pre'&&M.over==null)pillText(c,'상대 응답을 기다리는 중',cx,vh*.2,sm,'rgba(9,25,47,.88)','#fff');
   if(tb&&st==='serve'&&Math.max(...M.pts)>=6)pillText(c,M.pts[0]===M.pts[1]?('마지막 한 점'):'매치 포인트',cx,vh*.33,sm,'#d4fa51','#0d273b');
 
@@ -2314,7 +2339,7 @@ rc.addEventListener('pointerdown',e=>{
   {const lx=V.rot?V.x0+V.vw-e.clientX:e.clientX-V.x0,ly=V.rot?V.y0+V.vh-e.clientY:e.clientY-V.y0,b=fireBtn(V);
     if(!M.assist&&Math.hypot(lx-b.x,ly-b.y)<b.r+12&&fireArm(V.i))return} // 집중 단추
   if(e.pointerType==='touch'&&[...pt.values()].some(q=>q.V===V))return;try{rc.setPointerCapture(e.pointerId)}catch(x){}
-  const g=V.U(e.clientX,e.clientY);pt.set(e.pointerId,{V,x:e.clientX,y:e.clientY});serveTap(V.i,g?g[0]:null); // 서브는 누른 쪽으로 간다
+  const g=V.U(e.clientX,e.clientY);pt.set(e.pointerId,{V,x:e.clientX,y:e.clientY});readyReturn();serveTap(V.i,g?g[0]:null); // 서브는 누른 쪽으로 간다
 });
 rc.addEventListener('pointermove',e=>{
   if(!M||M.paused||M.ended||!VIEWS.length)return;
@@ -2323,12 +2348,25 @@ rc.addEventListener('pointermove',e=>{
     if(e.pointerType==='mouse'&&VIEWS.length===1){const V=VIEWS[0],g=V.U(e.clientX,e.clientY);if(g&&!frozen(V.i)){const p=M.p[V.i];p.tx=g[0];p.ty=g[1]}}
     return}
   const V=q.V,p=M.p[V.i],G=VIEWS.length>1?1:V.F,sx=(e.pointerType==='touch'?A.sense/100:1.35)/V.k0,sy=sx/Math.max(.6,Math.sin(V.cam.th));
-  if(!frozen(V.i)){p.tx=clamp(p.tx+G*(e.clientX-q.x)*sx,-6.6,6.6);p.ty=sgn(V.i)*clamp(sgn(V.i)*(p.ty+G*(e.clientY-q.y)*sy),1.3,15.2)}
+  if(!frozen(V.i)){
+    if(e.pointerType==='touch'&&M.assist){
+      const dx=(e.clientX-q.x)*sx,dy=(e.clientY-q.y)*sy;
+      if(Math.hypot(dx,dy)<.045)return;
+      readyReturn();
+      // Cancel queued travel on an intentional reversal, without changing top speed.
+      for(const [axis,delta] of [['x',dx],['y',dy]]){
+        const key='t'+axis,remain=p[key]-p[axis];
+        q[axis+'back']=delta*remain<0?(q[axis+'back']||0)+Math.abs(delta):0;
+        if(q[axis+'back']>.24&&Math.abs(remain)>.35){p[key]=p[axis];q[axis+'back']=0}
+      }
+    }
+    p.tx=clamp(p.tx+G*(e.clientX-q.x)*sx,-6.6,6.6);p.ty=sgn(V.i)*clamp(sgn(V.i)*(p.ty+G*(e.clientY-q.y)*sy),1.3,15.2)}
   q.x=e.clientX;q.y=e.clientY;
 });
 for(const n of['pointerup','pointercancel','lostpointercapture'])rc.addEventListener(n,e=>pt.delete(e.pointerId));
 rc.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(A.view!=='court'||A.modal||!M||e.target.tagName==='BUTTON')return;
+  if(/^Arrow|^Space$/.test(e.code))readyReturn();
   if(M.p[M.me].pad){const k={KeyA:'강타',KeyS:'스핀',KeyD:'로브',KeyF:'드롭',Space:'스핀'}[e.code];if(k&&!e.repeat)padPress(M.me,k);if(/^Arrow|^Space$/.test(e.code)){e.preventDefault();keys.add(e.code)}return}
   if(e.code==='KeyF'&&!e.repeat)fireArm(M.me);
   if(/^Arrow|^Space$/.test(e.code)){e.preventDefault();keys.add(e.code);if(e.code==='Space'&&!e.repeat)serveTap(M.me)}});
