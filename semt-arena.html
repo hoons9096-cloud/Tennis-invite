@@ -169,7 +169,7 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
 <div id="play10" class="vpage">
 <article id="tourCard"><small id="tourLabel"></small><h2 id="tourName"></h2><p id="tourTip"></p><button id="tourGo"></button><div id="today14"></div><details><summary>대회 선택 · 기록</summary><div id="legs"></div><footer id="tourRecord"></footer></details></article>
 
-<div id="online10"><div id="cupbox" hidden></div><div id="play"><button class="go" id="enter">온라인 단식</button><button id="mkroom">방 만들기</button></div><details id="lobbyRooms"><summary>단식 방 목록 · 관전</summary><ul id="rooms"></ul><p id="shared">단식 랭킹과 대전은 S.E.M.T OPEN과 공유합니다.</p></details></div>
+<div id="online10"><div id="cupbox" hidden></div><div id="play"><button class="go" id="enter">온라인 단식</button><button id="mkroom">방 만들기</button></div><div id="queue15"></div><details id="lobbyRooms"><summary>단식 방 목록 · 관전</summary><ul id="rooms"></ul><p id="shared">단식 랭킹과 대전은 S.E.M.T OPEN과 공유합니다.</p></details></div>
 <button id="joinArena">온라인 1대1 · 선수 등록</button>
 <details id="train10"><summary>다른 연습 · 조작 설정</summary><div class="two" id="solo"><button id="cpu">컴퓨터와 연습</button><button id="duel">한 폰으로 둘이</button></div>
 <label><input id="simple10" type="checkbox"> 한 손 모드</label><p>빈 곳을 끌어 이동하고, 공이 오면 자동으로 칩니다. 혼자 할 때는 터치하면 상대가 서브합니다. 연두색 원이 작아질 때 공이 튑니다. 낮은 공에 팔을 뻗으면 슬라이스, 몸 앞에서 여유 있게 받으면 탑스핀이 나옵니다.</p><label>이동 감도 <input type="range" min="80" max="180" step="10" id="sense10"><output id="sensVal"></output></label></details></div>
@@ -180,7 +180,7 @@ li.empty{display:block!important;color:var(--mute);font-size:17px!important;bord
         <button id="myrec" aria-label="내 점수와 전적 보기"><b id="myrate"></b><small id="mywl"></small></button>
       </div>
       <section id="career10"><small>PLAYER PASS</small><h2 id="lv10"></h2><progress id="xp10" max="100"></progress><p id="careerLine"></p><div id="prizes"></div></section>
-<section id="season14"><small id="month14"></small><h2 id="record14"></h2><div id="numbers14"></div><div id="cup14"></div><details><summary>지난 시즌 · 개인 기록</summary><div id="archive14"></div><p>투어 완주 경기 기준 · 한국 시간 매월 1일 새 시즌</p></details></section><h3>라켓 컬렉션</h3><div id="racks10"></div><details id="locker"><summary>내 선수 꾸미기 <small>MY KIT</small></summary><div id="studio"><canvas width="260" height="260" id="model"></canvas><div><div id="kits"></div><button id="cut">헤어</button> <button id="cap">모자</button> <button id="resetKit">초기화</button></div></div><small>이 브라우저의 내 경기 화면에 적용됩니다.</small></details><h3>최근 경기</h3><div id="last10"></div><p>성장과 장비는 이 브라우저에 저장되며 경기 능력에 영향을 주지 않습니다.</p></div>
+<section id="skills15"><small>선수 훈련</small><h2 id="title15"></h2><div id="tracks15"></div><p id="online15"></p><details><summary>숙련도 올리는 법</summary><p>단식 완주 시 에이스 1개, 퍼펙트 타구 1개, 6타 이상 랠리 승리 1회마다 해당 기록이 1씩 쌓입니다. 각 단계마다 25 XP를 받습니다. 숙련도와 칭호는 경기 능력에 영향을 주지 않습니다.</p></details></section><section id="season14"><small id="month14"></small><h2 id="record14"></h2><div id="numbers14"></div><div id="cup14"></div><details><summary>지난 시즌 · 개인 기록</summary><div id="archive14"></div><p>투어 완주 경기 기준 · 한국 시간 매월 1일 새 시즌</p></details></section><h3>라켓 컬렉션</h3><div id="racks10"></div><details id="locker"><summary>내 선수 꾸미기 <small>MY KIT</small></summary><div id="studio"><canvas width="260" height="260" id="model"></canvas><div><div id="kits"></div><button id="cut">헤어</button> <button id="cap">모자</button> <button id="resetKit">초기화</button></div></div><small>이 브라우저의 내 경기 화면에 적용됩니다.</small></details><h3>최근 경기</h3><div id="last10"></div><p>성장과 장비는 이 브라우저에 저장되며 경기 능력에 영향을 주지 않습니다.</p></div>
 
 </section>
     <section id="whobox" hidden>
@@ -494,6 +494,15 @@ body.guest #online10,body.guest #me{display:none}
 .vrow small{font:500 13px system-ui;color:#496176;flex:none}
 
 
+#queue15{color:#365368;text-align:center;font:600 13px/1.5 system-ui;word-break:keep-all;margin:7px 0}
+#queue15:empty{display:none}
+#skills15{margin:12px 0;border:1px solid #cadce4;background:#f3f8fa;color:#122e43;padding:15px;border-radius:18px}
+#skills15 small{color:#15635a;font-weight:750}
+#skills15 h2{font:800 21px system-ui;margin:3px 0 14px}
+#tracks15 div{display:flex;justify-content:space-between;font:700 14px system-ui;gap:5px}
+#skills15 progress{display:block;accent-color:#087866;width:100%;height:10px;margin:5px 0 13px}
+#skills15 summary{font-size:14px;padding:8px 0;cursor:pointer}
+#skills15 #online15{margin:9px 0 4px;font-weight:700;color:#214762}
 #today14{font:650 13px/1.45 system-ui;color:#fff;margin:10px 0 0;text-align:center;word-break:keep-all}
 #today14.done{color:#d4fa51}
 #season14{margin:12px 0;padding:16px;background:linear-gradient(130deg,#0c2437,#114c48);border-radius:18px;color:white}
@@ -1924,7 +1933,7 @@ function drawConn(){
   const n=people().length;
   $('conn').textContent=online()?`지금 ${Math.max(1,n)}명 접속`:Net.why==='denied'?'서버 규칙이 접속을 막고 있습니다':Net.why==='room'?'이 화면에서는 온라인 대전을 쓸 수 없습니다':
     Net.why==='load'||!Net.kind?'오프라인 · 투어와 연습 가능':'접속하는 중';
-  $('enter').disabled=!online();
+  $('enter').disabled=!online()&&!A.inv;queue15();
 }
 const ST={seek:'방에서 기다리는 중',idle:'대기실',away:'자리 비움',watch:'관전 중'};
 function drawWho(){
@@ -1979,8 +1988,26 @@ function sayChat(){
 
 /* 짝짓기: 각자 대기실 상태에 신청(inv)과 대답(ans)을 적어 두고 서로 읽는다 */
 const newMid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function cancel15(){
+ if(!A.inv||Date.now()-(A.invT||0)<600)return;
+ A.inv=null;pushLobby();drawWho();drawRooms()
+}
+function queue15(){
+ const waiting=A.inv&&A.st==='idle',line=$('queue15');
+ $('enter').textContent=waiting?'신청 취소':'온라인 단식';
+ $('mkroom').disabled=!!waiting||!online();
+ if(!A.name||!online()){line.textContent='';return}
+ if(waiting){
+  const other=A.peers.find(p=>p.id===A.inv.to);
+  line.textContent=String(other?.s?.nm||'상대').slice(0,8)+' 님 응답 대기 · '+Math.max(0,Math.ceil((A.inv.exp-Date.now())/1000))+'초';
+  return
+ }
+ const rooms=openRooms();
+ line.textContent=rooms.length?'대기 '+rooms.length+'명 · 추천 '+String(rooms[0].s.nm).slice(0,8)+' 님 '+fmt(+rooms[0].s.r||1000)+'점':'상대를 기다리는 동안 AI와 몸을 풀 수 있어요.'
+}
 function invite(p,c){
-  if(!online()||A.st==='play')return;
+  if(!online()||A.st==='play'||!p)return;
+  if(A.inv){if(c)toast('이미 신청한 상대의 응답을 기다리고 있습니다.');return}
   if(isMe(p)){if(c)toast('같은 이름으로 접속한 내 다른 화면입니다');return}
   if(cupPlayed(p.s.nm)){if(c)toast('대회 기간에는 같은 상대와 한 번만 경기합니다');return}
   A.inv={to:p.id,mid:newMid(),c,exp:Date.now()+(c&&p.s.st!=='seek'?20000:6000),rs:[rateOf(A.name),+p.s.r||1000],
@@ -1997,7 +2024,7 @@ function mm(){
   for(const p of oth){const iv=p.s.inv;if(!iv||iv.to!==me||A.handled.has(iv.mid)||A.st==='play'||isMe(p)||cupPlayed(p.s.nm))continue;
     if(A.inv&&A.inv.to===p.id){if(me>p.id)accept(p,iv);continue}
     if(A.st==='seek')accept(p,iv);
-    else if(iv.c&&!A.prompt&&A.name){A.prompt={id:p.id,mid:iv.mid};A.under=A.modal==='ask'?null:A.modal;
+    else if(iv.c&&!A.prompt&&A.name&&!A.inv){A.prompt={id:p.id,mid:iv.mid};A.under=A.modal==='ask'?null:A.modal;
       const sk=stakeOf(p.s.nm,+p.s.r||1000);$('askt').textContent=`${String(p.s.nm).slice(0,8)} 님이 한 판 하자고 합니다`;
       $('asks').textContent=(cupOn()?`${A.cup.name} 경기 · `:'')+`이기면 ${sg(sk[0])}점, 지면 ${sg(sk[1])}점`;modal('ask');snd(700,.2)}
   }
@@ -2005,7 +2032,7 @@ function mm(){
   if(A.inv&&A.st!=='play'){const t=oth.find(p=>p.id===A.inv.to),an=t&&t.s.ans;
     if(an&&an.to===me&&an.mid===A.inv.mid){const iv=A.inv;A.inv=null;
       if(an.ok)startNet(true,t,iv.mid,iv.rs,iv.cu);else{toast(`${String(t.s.nm).slice(0,8)} 님이 다음에 하자고 합니다`);pushLobby();drawWho()}}
-    else if(!t||now>A.inv.exp){if(A.inv.c&&A.st!=='seek')toast('응답이 없습니다');A.skip[A.inv.to]=now+5000;A.inv=null;pushLobby();drawWho();drawRooms();if(AUTO!=null&&A.st==='idle')setTimeout(()=>A.st==='idle'&&A.view==='lobby'&&enter(),300)}}
+    else if(!t||now>A.inv.exp){if(A.inv.c&&A.st!=='seek')toast('응답이 없습니다');A.skip[A.inv.to]=now+5000;setTimeout(()=>{if(A.view==='lobby')queue15()},5050);A.inv=null;pushLobby();drawWho();drawRooms();if(AUTO!=null&&A.st==='idle')setTimeout(()=>A.st==='idle'&&A.view==='lobby'&&enter(),300)}}
   if(A.st==='seek'&&!A.inv&&A.room&&A.room.q){ // 빠른 대전끼리는 알아서 짝을 짓는다. 이름 붙여 만든 방은 누가 골라 들어올 때까지 기다린다
     const C=canon(),mine=C.get(myK()); // 이름마다 화면 하나만 짝짓기에 나선다. 내 이름의 대표가 다른 화면이면 이 화면은 기다린다
     if(!mine||mine.id===me){const S=[me,...[...C.values()].filter(p=>p.id!==me&&!isMe(p)&&p.s.st==='seek'&&p.s.rm&&p.s.rm.q&&!p.s.inv&&!(A.skip[p.id]>now)&&!cupPlayed(p.s.nm)).map(p=>p.id)].sort(),k=S.indexOf(me);
@@ -2021,11 +2048,13 @@ function court(msg,btn,a,b){
   view('court');rsize();last=performance.now();cancelAnimationFrame(arenaFrame);arenaFrame=requestAnimationFrame(loop);
 }
 function toLobby(){
+  if(A.st==='seek')A.inv=null;
   cancelAnimationFrame(replayFrame);if(M&&M.net)netLeave(true);M=null;A.game='';A.room=null;A.say=null;clearTimeout(chT);pt.clear();keys.clear();A.wj=null;if(A.wch){A.wch.leave();A.wch=null}
   if(A.st!=='idle'||A.vs||A.ans){A.st='idle';A.vs=null;A.ans=null}
   modal(A.name||document.body.classList.contains('guest')?null:'namebox');view('lobby');pushLobby();drawWho();drawRooms();drawRank();drawMe();drawChat();
 }
 function startCpu(warm){
+  if(!warm&&A.inv)return toast('온라인 신청을 먼저 취소하세요.');
   A.game=warm?'warm':'cpu';const ks=Object.keys(STY);
   newMatch({mode:'cpu',surface:warm?null:legs[A.arenaCourt],names:[A.name||'나','컴퓨터'],styles:[A.sty,ks[Math.floor(Math.random()*4)]],ai:[AUTO,warm?0:A.lv],me:0,pad:[A.ctl==='pad'&&!warm,false],
     len:warm?'g4':A.len,sp:SPD[warm?'slow':A.spd],onEnd:warm?()=>setTimeout(()=>{if(A.game==='warm')startCpu(true)},0):endLocal});
@@ -2266,22 +2295,29 @@ function startCpu(warm){
 
 
 function startDuel(p2){
+  if(A.inv)return toast('온라인 신청을 먼저 취소하세요.');
   A.game='duel';
   newMatch({mode:'duel',surface:legs[A.arenaCourt],names:[A.name||'아래',p2||'위'],styles:[A.sty,'hit'],ai:[null,null],me:0,len:A.len,sp:SPD[A.spd],onEnd:endLocal});
   court('','멈춤',A.lk,ls.get('lk2',4));
 }
+function byGap15(a,b){
+ const rating=rateOf(A.name),diff=p=>Math.abs((+p.s.r||1000)-rating);
+ return diff(a)-diff(b)||(a.id===b.id?0:a.id<b.id?-1:1)
+}
 /* 방: 만들어 기다리거나, 목록에서 골라 들어간다. 빠른 대전은 열린 방이 있으면 들어가고 없으면 만든다 */
-const openRooms=()=>{const now=Date.now();return[...canon().values()].filter(p=>p.id!==Net.id&&!isMe(p)&&p.s.st==='seek'&&!p.s.inv&&!(A.skip[p.id]>now)&&!cupPlayed(p.s.nm)).sort((a,b)=>a.id<b.id?-1:1)};
+const openRooms=()=>{const now=Date.now();return[...canon().values()].filter(p=>p.id!==Net.id&&!isMe(p)&&p.s.st==='seek'&&!p.s.inv&&!(A.skip[p.id]>now)&&!cupPlayed(p.s.nm)).sort(byGap15)};
 function mkRoom(t,q){
+  if(A.inv)return toast('기존 신청을 먼저 취소하세요.');
   if(!online())return toast('온라인에 연결되지 않았습니다');if(!A.name)return modal('namebox');
   modal(null);A.room={t:String(t||'').trim().replace(/\s+/g,' ').slice(0,16),q:q?1:0};A.st='seek';pushLobby();startCpu(true);mm();
 }
 function enter(){
+  if(A.inv)return cancel15();
   if(!online())return toast('온라인에 연결되지 않았습니다');if(!A.name)return modal('namebox');
   const r=openRooms()[0];if(r&&A.st==='idle')invite(r,1);else mkRoom('',1);
 }
 function drawRooms(){
-  const me=Net.id,L=A.peers.filter(p=>p.s&&p.s.nm&&p.id!==me),wait=[...canon().values()].filter(p=>p.id!==me&&!isMe(p)&&p.s.st==='seek').sort((a,b)=>a.id<b.id?-1:1),
+  const me=Net.id,L=A.peers.filter(p=>p.s&&p.s.nm&&p.id!==me),wait=[...canon().values()].filter(p=>p.id!==me&&!isMe(p)&&p.s.st==='seek').sort(byGap15),
     play=L.concat(A.peers.filter(p=>p.id===me&&p.s)).filter(p=>p.s.st==='play'&&p.s.mid&&p.s.op&&p.id<p.s.op&&p.id!==me&&p.s.op!==me);
   if(!online())return $('rooms').replaceChildren(el('li','empty','온라인에 연결되면 방 목록이 보입니다.'));
   $('rooms').replaceChildren(...wait.map(p=>{const li=el('li'),d=el('div'),nm=String(p.s.nm).slice(0,8),t=p.s.rm&&p.s.rm.t?String(p.s.rm.t).slice(0,16):`${nm} 님의 방`,done=cupPlayed(nm),out=A.inv&&A.inv.to===p.id;
@@ -2418,6 +2454,7 @@ function audience(){
 }
 /* 관전: 경기 중인 두 선수의 자료를 받아 같은 경기를 그린다 */
 async function startWatch(p){
+  if(A.inv)return toast('온라인 신청을 먼저 취소하세요.');
   if(!online()||A.st==='play'||A.wj||!p.s.mid||!p.s.op)return;
   const ids=[p.id,p.s.op],mid=p.s.mid,raw={},info=id=>{const q=A.peers.find(x=>x.id===id);return q&&q.s||{}};let begun=false;
   A.wj=mid;toast('경기를 불러오는 중');
@@ -2625,8 +2662,11 @@ $('resume').onclick=resume;$('quit').onclick=()=>{if(A.game==='net'&&M&&giveUp()
 $('rhome').onclick=toLobby;
 $('rnext').onclick=()=>{
   if(Number.isInteger(M?.leg))return startTour();if(A.game==='cpu')return startCpu(false);if(A.game==='duel')return startDuel(M.names[1]);
-  const o=A.opp;toLobby();const p=o&&A.peers.find(x=>x.id===o.id&&x.s&&x.s.nm);
-  if(p&&p.s.st!=='play')invite(p,1);else toast('상대가 대기실에 없습니다');
+  const o=A.opp,p=o&&A.peers.find(x=>x.id===o.id&&x.s&&x.s.nm===o.nm);
+  if(!online()||!p||!['idle','seek'].includes(p.s.st))return toast('아직 상대가 준비되지 않았습니다.');
+  if(p.s.inv&&p.s.inv.to!==Net.id)return toast('상대가 다른 경기를 신청했습니다.');
+  if(cupPlayed(p.s.nm))return toast('대회 중에는 같은 상대와 한 번만 경기합니다.');
+  toLobby();invite(p,1);
 };
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)touched();if(A.st==='idle')pushLobby();if(!document.hidden||!M)return;if(A.game==='warm')toLobby();else if(A.game!=='net'&&!M.paused&&!M.ended)$('exit').click()});
 /* 제목이 길어 소리 단추에 닿으면 닿지 않을 만큼만 글씨를 줄인다 */
@@ -2873,6 +2913,7 @@ function tourMenu(){
  if(tour.series?.[leg]?.length)$('tourRecord').append(el('div','',rival+' 상대 최근 순  ·  '+tour.series[leg].join('  ')));
 }
 function startTour(){
+ if(A.inv)return toast('온라인 신청을 먼저 취소하세요.');
  const [venue,rival,k,level,style]=stages[leg],l=legs[k];A.game='cpu';
  newMatch({mode:'cpu',surface:l,leg,names:[A.name||'게스트',rival],styles:[A.sty,style],ai:[AUTO,level],me:0,pad:[!A.easy&&A.ctl==='pad',false],len:'tb',sp:[.72,.86,.94,.96,.89,.93,.96,.98,1,1.02][leg],onEnd:endLocal});
  M.cover14=readSide14(leg);
@@ -2885,7 +2926,45 @@ tourMenu();
 const gear10=[['클래식',1,'#f6ffff'],['민트',2,'#36f1bf'],['선셋',3,'#ff774f'],['오로라',5,'#b499ff'],['골드',8,'#ffcf55'],['챔피언',12,'#ddff41']];
 const pass10=ls.get('arena-pass10',{xp:0,kit:0,history:[],teams:[]}),level10=()=>Math.min(100,1+Math.floor(pass10.xp/100));
 function row10(a,b){const r=el('div','vrow');r.append(el('span','',a),el('small','',b));return r}
+const drills15=[
+ ['서브','에이스',[2,6,15,30,60],'서브 마스터'],
+ ['타점','퍼펙트',[5,15,35,75,150],'정밀 타격수'],
+ ['랠리','장기전 승리',[3,10,25,50,100],'랠리 마스터']
+];
+function tier15(i,v){return drills15[i][2].filter(n=>v>=n).length}
+function train15(m){
+ const values=pass10.skills??=[0,0,0],i=m.me;
+ const gains=[m.stat.ace[i],m.stat.perfect[i],m.tape.filter(r=>r.winner===i&&r.count>=6).length];
+ let bonus=0;const notice=[];
+ gains.forEach((n,k)=>{
+  if(!n)return;
+  const old=tier15(k,values[k]);values[k]+=n;
+  const tier=tier15(k,values[k]);
+  if(tier>old){bonus+=(tier-old)*25;notice.push(drills15[k][0]+' '+tier+'단계')}
+ });
+ if(m.mode==='net'){
+  const o=pass10.online??={n:0,w:0,run:0,best:0};
+  o.n++;if(m.winner===i){o.w++;o.run++}else o.run=0;
+  o.best=Math.max(o.best,o.run)
+ }
+ const best=gains.indexOf(Math.max(...gains));
+ m.training15=bonus?' · '+notice.join(' · ')+' +'+bonus+' XP 포함':gains[best]?' · '+drills15[best][1]+' +'+gains[best]:'';
+ return bonus
+}
+function skills15(){
+ const values=pass10.skills||[0,0,0],levels=values.map((n,i)=>tier15(i,n));
+ const lead=levels.indexOf(Math.max(...levels)),rank=levels[lead];
+ $('title15').textContent=rank===5?drills15[lead][3]:rank?drills15[lead][0]+' 특화 · '+rank+'단계':'첫 칭호에 도전하세요';
+ $('tracks15').replaceChildren(...drills15.flatMap(([name,desc,goals],i)=>{
+   const n=values[i],level=levels[i],target=goals[level]||goals[4],row=el('div'),bar=el('progress');
+   row.append(el('span','',desc),el('small','',level===5?'완성 · '+n:level+'단계 · '+n+'/'+target));
+   bar.max=target;bar.value=Math.min(n,target);bar.setAttribute('aria-label',name+' 숙련도');return [row,bar]
+ }));
+ const o=pass10.online;
+ $('online15').textContent=o?'온라인 완주 '+o.w+'승 '+(o.n-o.w)+'패 · 현재 '+o.run+'연승 · 최고 '+o.best+'연승':'온라인 완주 전적은 이 기기에 쌓입니다.'
+}
 function progress10(){
+ skills15();
  season14();
  const lv=level10();
  $('lv10').textContent='Lv. '+lv+'  ·  '+(lv<5?'루키':lv<12?'챌린저':lv<30?'마스터':'레전드');
@@ -2904,7 +2983,7 @@ function progress10(){
 function reward10(m){
  $('exp10').textContent='';
  if(m.paid||m.mode==='duel'||m.mode==='watch'||m.how||m.winner==null||!m.ended)return;
- m.paid=true;const win=m.winner===m.me,lv=level10(),bonus=finish14(m),xp=20+bonus+(win?20:0)+(m.stat.long>=10?5:0)+(m.leg===tour.clear&&win?20:0);
+ m.paid=true;const win=m.winner===m.me,lv=level10(),bonus=finish14(m),xp=20+bonus+train15(m)+(win?20:0)+(m.stat.long>=10?5:0)+(m.leg===tour.clear&&win?20:0);
  const scores=m.len==='tb'?m.pts:m.gms;
  pass10.xp+=xp;pass10.history.unshift({mode:Number.isInteger(m.leg)?stages[m.leg][0]:m.mode==='net'?'단식':'연습',rival:m.names[1-m.me],win,score:scores[m.me]+'–'+scores[1-m.me],xp});
  pass10.history.length=Math.min(10,pass10.history.length);
@@ -2914,7 +2993,7 @@ function reward10(m){
 
  ls.set('arena-pass10',pass10);progress10();
  const prize=gear10.find(g=>g[1]>lv&&g[1]<=level10());
- $('exp10').textContent='+'+xp+' XP   ·   Lv. '+level10()+(bonus?' · 오늘의 도전 +30 포함':'')+(prize?'  ·  '+prize[0]+' 라켓 획득':'')
+ $('exp10').textContent='+'+xp+' XP   ·   Lv. '+level10()+(bonus?' · 오늘의 도전 +30 포함':'')+m.training15+(prize?'  ·  '+prize[0]+' 라켓 획득':'')
 }
 
 
@@ -3008,7 +3087,7 @@ function boot(d){
   setInterval(cupRefresh,20000);
   pushLobby();
   Net.init().then(ok=>{if(!ok&&!Net.why)Net.why='load';drawWho();drawRank();if(ok){pushLobby();if(AUTO!=null&&A.name)setTimeout(enter,800)}});
-  setInterval(mm,500);
+  setInterval(()=>{mm();if(A.view==='lobby'&&A.inv)queue15()},500);
 }
 try{window.claude&&claude.hot&&claude.hot.snapshot&&claude.hot.snapshot(()=>({name:A.name,msg:$('msg').value}))}catch(e){}
 if(window.claude&&claude.hot&&claude.hot.ready)claude.hot.ready(boot);else boot(window.claude&&claude.hot&&claude.hot.data);
