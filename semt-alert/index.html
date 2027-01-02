@@ -2,23 +2,34 @@
 <style>body{background:#09283a;color:white;font:17px/1.6 system-ui;margin:10vh auto;padding:20px;max-width:420px}button,a{display:block;background:#bdff55;color:#09283a;padding:14px;border:0;border-radius:14px;font:bold 16px system-ui;margin:14px 0;text-align:center;width:100%;box-sizing:border-box}input,textarea{width:100%;box-sizing:border-box;padding:14px;border-radius:10px;font-size:16px}small{color:#acd6dc}button:disabled{opacity:.5}</style>
 <small>S.E.M.T · OPEN & ARENA</small><h1>접속 알림</h1>
 <p>아이폰에서는 Safari의 공유 메뉴에서 홈 화면에 추가한 뒤 새 아이콘으로 열어 주세요.</p>
-<section id="form"><label>관리자 설정에서 발급한 공개 키<input id="pub" autocomplete="off" placeholder="공개 키 붙여넣기"></label>
-<button id="join" disabled>이 기기로 알림 받기</button></section>
-<p id="msg" role="status"></p><section id="done" hidden>아래 구독 정보를 관리자 설정에 직접 붙여넣어야 알림이 시작됩니다. 다른 사람에게 공유하지 마세요.<textarea id="sub" rows="3" readonly></textarea><button id="copy">구독 정보 복사</button><button id="stop">구독 해제</button></section>
+<section id="form"><label>내 게임 닉네임<input id="owner" autocomplete="off" maxlength="24" placeholder="내 접속은 알리지 않아요"></label><label>기기 등록 코드<input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="관리자 코드 붙여넣기"></label>
+<button id="join" disabled>아이폰 알림 허용 및 연결</button></section>
+<p role="status" id="msg"></p><section id="done" hidden><button id="stop">이 기기에서 알림 끄기</button></section>
 <a href="../semt-arena.html">경기장 열기</a>
 <script>
 const by=id=>document.getElementById(id),say=t=>by('msg').textContent=t;
+const key='BEhiV7ROMMDwgCYx_ikd9a6cSqCP2lDpjvtxNF-zTIYqzMmjXD48bvxOYkDRWRcCCM3y9HZnUmS7om88IYC9FHI';
 let reg;
-function show(s){by('done').hidden=!s;by('form').hidden=!!s;by('sub').value=s?JSON.stringify(s):''}
+function show(ok){by('done').hidden=!ok;by('form').hidden=!!ok}
 (async()=>{
-if(!('serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window))return say('웹 푸시를 사용할 수 없습니다. 홈 화면에서 열어 주세요.');
-await navigator.serviceWorker.register('./sw.js');reg=await navigator.serviceWorker.ready;show(await reg.pushManager.getSubscription());by('join').disabled=false
-})().catch(()=>say('알림 초기화 실패. 인터넷 연결을 확인하세요.'));
-by('join').onclick=async()=>{try{
-const key=by('pub').value.trim();if(!/^[\w-]{87}$/.test(key))return say('공개 키를 다시 확인하세요.');
-if(await Notification.requestPermission()!=='granted')return say('기기 설정에서 알림을 허용하세요.');
-show(await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0))}));say('기기 등록 완료 · 서버 연결 필요')
-}catch(e){say('구독 실패 · '+e.name)}};
-by('stop').onclick=async()=>{await(await reg.pushManager.getSubscription())?.unsubscribe();show(await reg.pushManager.getSubscription());say('기기 구독을 해제했습니다.')};
-by('copy').onclick=async()=>{try{await navigator.clipboard.writeText(by('sub').value);say('복사했습니다. 관리자 설정에 붙여넣어 주세요.')}catch{by('sub').select();say('선택된 내용을 복사하세요.')}};
+ if(!('PushManager'in window&&'Notification'in window&&'serviceWorker'in navigator))return say('홈 화면에 추가한 아이콘으로 열어 주세요.');
+ await navigator.serviceWorker.register('./sw.js');reg=await navigator.serviceWorker.ready;
+ const sub=await reg.pushManager.getSubscription();
+ if(sub&&localStorage.paired23===sub.endpoint){show(true);say('이 기기에 접속 알림이 등록돼 있습니다.')}
+ by('join').disabled=false
+})().catch(()=>say('초기화 실패 · 인터넷 연결을 확인하세요.'));
+by('join').onclick=async()=>{
+ const code=by('code').value.replace(/\s/g,'').toLowerCase(),owner=by('owner').value.trim();
+ if(!owner||!/^[a-f0-9]{20}$/.test(code))return say('닉네임과 등록 코드 20자리를 확인해 주세요.');
+ by('join').disabled=true;
+ try{
+ if(await Notification.requestPermission()!=='granted')return say('아이폰 설정에서 셈트 알림을 허용하세요.');
+ say('테스트 알림을 보내는 중입니다.');
+ const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0))});
+ const r=await fetch('https://asia-southeast1-tennis-score-a3654.cloudfunctions.net/semtPair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,owner,subscription:sub})});
+ if(!r.ok)return say(({400:'아이폰 구독 정보를 확인하세요.',403:'등록 코드가 맞지 않습니다.',409:'이미 다른 기기에 등록되어 있습니다.',502:'시험 알림 전송 실패'})[r.status]||'서버 연결 실패');
+ localStorage.paired23=sub.endpoint;by('code').value='';show(true);say('연결 완료 · 게임을 닫아도 접속 알림을 받습니다.')
+ }catch(e){say('등록 실패 · '+e.name)}finally{by('join').disabled=false}
+};
+by('stop').onclick=async()=>{if(confirm('알림을 끄면 다시 등록할 때 관리자 초기화가 필요합니다. 끌까요?')&&await(await reg.pushManager.getSubscription())?.unsubscribe()){delete localStorage.paired23;show(false);say('구독을 해제했습니다.')}};
 </script></html>
