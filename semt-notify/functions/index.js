@@ -3,7 +3,7 @@ const {onRequest}=require('firebase-functions/v2/https');
 const {defineSecret}=require('firebase-functions/params');
 const {initializeApp}=require('firebase-admin/app');
 const {getDatabase}=require('firebase-admin/database');
-const crypto=require('node:crypto'),push=require('web-push');
+const crypto=require('node:crypto'),push=require('web-push'),roster=require('./roster');
 const region='asia-southeast1',instance='tennis-score-a3654-default-rtdb';
 initializeApp({databaseURL:'https://'+instance+'.'+region+'.firebasedatabase.app'});
 const cfg=defineSecret('SEMT_DEVICE_V1'),opts={region,secrets:[cfg],maxInstances:1,concurrency:1,timeoutSeconds:30};
@@ -38,5 +38,7 @@ exports.semtEntry=onValueCreated({...opts,instance,ref:'/youngnam-open/semt-open
  for(const [id,t] of seen)if(now-t>90000)seen.delete(id);
  if(k===owner||seen.has(k))return;
  last=now;seen.set(k,now);
- try{await send(c,s,'entry')}catch(err){console.error('Push status',err.statusCode||'network')}
+ let msg='entry'; // 접속자 명단을 못 읽으면 예전처럼 접속 사실만 알린다
+ try{msg=JSON.stringify(roster((await getDatabase().ref('youngnam-open/semt-open/lobby').get()).val(),name))}catch(err){console.error('Lobby read failed')}
+ try{await send(c,s,msg)}catch(err){console.error('Push status',err.statusCode||'network')}
 });
