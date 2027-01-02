@@ -1,11 +1,58 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="app.webmanifest"><title>셈트 접속 알림</title>
-<style>body{background:#09283a;color:white;font:17px/1.6 system-ui;margin:10vh auto;padding:20px;max-width:420px}button,a{display:block;background:#bdff55;color:#09283a;padding:14px;border:0;border-radius:14px;font:bold 16px system-ui;margin:14px 0;text-align:center;width:100%;box-sizing:border-box}input,textarea{width:100%;box-sizing:border-box;padding:14px;border-radius:10px;font-size:16px}small{color:#acd6dc}button:disabled{opacity:.5}</style>
+<style>body{background:#09283a;color:white;font:17px/1.6 system-ui;margin:10vh auto;padding:20px;max-width:420px}button,a{display:block;background:#bdff55;color:#09283a;padding:14px;border:0;border-radius:14px;font:bold 16px system-ui;margin:14px 0;text-align:center;width:100%;box-sizing:border-box}input,textarea{width:100%;box-sizing:border-box;padding:14px;border-radius:10px;font-size:16px}small{color:#acd6dc}button:disabled{opacity:.5}
+#now{background:#0e3448;border-radius:14px;padding:4px 16px 12px;margin:18px 0}#now h2{font-size:19px;margin:12px 0 0}
+#now h3{font-size:16px;margin:16px 0 4px;display:flex;justify-content:space-between;align-items:center}#now h3 b{background:#bdff55;color:#09283a;border-radius:99px;padding:0 11px;font-size:14px}
+#now ul{list-style:none;margin:0 0 6px;padding:0}#now li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-top:1px solid #1d4a60}
+#now li div{white-space:nowrap}#now li span{color:#acd6dc;font-size:15px;text-align:right}#now li.none{color:#acd6dc;font-size:15px}#now li.away b{font-weight:500;color:#acd6dc}</style>
 <small>S.E.M.T · OPEN & ARENA</small><h1>접속 알림</h1>
+<section id="now" aria-labelledby="nowh"><h2 id="nowh">지금 접속자</h2>
+<h3>S.E.M.T <b id="n-semt">확인 중</b></h3><ul id="l-semt"></ul>
+<h3>영남 오픈 <b id="n-yn">확인 중</b></h3><ul id="l-yn"></ul>
+<small id="nowt">불러오는 중입니다.</small></section>
 <p>아이폰에서는 Safari의 공유 메뉴에서 홈 화면에 추가한 뒤 새 아이콘으로 열어 주세요.</p>
 <section id="form"><label>내 게임 닉네임<input id="owner" autocomplete="off" maxlength="24" placeholder="내 접속은 알리지 않아요"></label><label>기기 등록 코드<input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="관리자 코드 붙여넣기"></label>
 <button id="join" disabled>아이폰 알림 허용 및 연결</button></section>
 <p role="status" id="msg"></p><section id="done" hidden><button id="stop">이 기기에서 알림 끄기</button></section>
 <a href="../semt-arena.html">경기장 열기</a>
+<script>
+/* 지금 접속자: 두 게임의 대기실 명단을 읽어 보여 준다. 화면을 열어 둔 동안 5초마다 다시 읽는다 */
+(()=>{
+ const DB='https://tennis-score-a3654-default-rtdb.asia-southeast1.firebasedatabase.app/',GAMES=[['semt','youngnam-open/semt-open/lobby'],['yn','youngnam-open/lobby']];
+ const ORDER={play:0,seek:1,watch:2,idle:3,away:4},rank=p=>ORDER[p.st]??3,el=id=>document.getElementById(id);
+ const txt=(v,n)=>typeof v==='string'||typeof v==='number'?String(v).replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,n):'';
+ // 같은 이름으로 여러 화면을 연 사람은 한 명으로 센다. 경기 중 > 방 > 관전 > 대기실 > 자리 비움 순으로 하나만 남긴다(게임 안 접속자 목록과 같은 기준)
+ function people(lobby){
+  const m=new Map();
+  for(const p of Object.values(lobby&&typeof lobby==='object'?lobby:{})){const nm=txt(p&&p.nm,12);if(!nm)continue;
+   const k=nm.toLowerCase(),o=m.get(k);if(!o||rank(p)<rank(o)||(rank(p)===rank(o)&&(p.a||0)>(o.a||0)))m.set(k,{...p,nm})}
+  return[...m.values()].sort((a,b)=>rank(a)-rank(b)||a.nm.localeCompare(b.nm,'ko'))
+ }
+ function doing(p){
+  if(p.st==='play')return'경기 중'+(txt(p.vs,8)?' · 상대 '+txt(p.vs,8):'')+(txt(p.sc,5)?' · '+txt(p.sc,5):'');
+  if(p.st==='seek')return'방에서 기다리는 중'+(p.rm&&txt(p.rm.t,14)?' · '+txt(p.rm.t,14):'');
+  return p.st==='watch'?'관전 중':p.st==='away'?'자리 비움':'대기실'
+ }
+ function draw(id,list){
+  el('n-'+id).textContent=list.length+'명';const ul=el('l-'+id);ul.textContent='';
+  if(!list.length){const li=document.createElement('li');li.className='none';li.textContent='접속한 사람이 없습니다.';ul.append(li);return}
+  for(const p of list){const li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');
+   if(p.st==='away')li.className='away';b.textContent=p.nm;d.append(b);
+   if(Number.isFinite(p.r)){const r=document.createElement('small');r.textContent=' '+Math.round(p.r).toLocaleString('ko-KR')+'점';d.append(r)}
+   s.textContent=doing(p);li.append(d,s);ul.append(li)}
+ }
+ let busy=false;
+ async function load(){
+  if(busy||document.hidden)return;busy=true;
+  try{
+   const rs=await Promise.all(GAMES.map(g=>fetch(DB+g[1]+'.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})));
+   GAMES.forEach((g,i)=>draw(g[0],people(rs[i])));
+   const d=new Date(),z=n=>String(n).padStart(2,'0');el('nowt').textContent=z(d.getHours())+':'+z(d.getMinutes())+':'+z(d.getSeconds())+' 기준 · 5초마다 다시 확인합니다.'
+  }catch(e){el('nowt').textContent='접속자를 불러오지 못했습니다 · 인터넷 연결을 확인하세요.'}
+  finally{busy=false}
+ }
+ load();setInterval(load,5000);document.addEventListener('visibilitychange',load)
+})();
+</script>
 <script>
 const by=id=>document.getElementById(id),say=t=>by('msg').textContent=t;
 const key='BEhiV7ROMMDwgCYx_ikd9a6cSqCP2lDpjvtxNF-zTIYqzMmjXD48bvxOYkDRWRcCCM3y9HZnUmS7om88IYC9FHI';
