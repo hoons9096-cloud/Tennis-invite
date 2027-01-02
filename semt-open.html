@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>S.E.M.T ARENA · V22</title>
+<title>S.E.M.T ARENA · V23</title>
 <meta name="claude:search" content="온라인 테니스 대전 게임. 대기실에 지금 접속한 사람 명단이 보이고, 코트에 두 사람이 들어오면 바로 경기가 시작되며, 결과는 점수 랭킹에 쌓인다. 선수 뒤에서 내려다보는 입체 클레이 코트에서 큰 머리 캐릭터를 손가락으로 움직여 랠리한다. 컴퓨터와 연습, 한 폰으로 둘이 하는 대결도 있다. Online multiplayer tennis with lobby, matchmaking, ladder ranking and chibi avatars.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta property="og:type" content="website">
@@ -1752,7 +1752,15 @@ function hudDraw(c,V,t){
   if(N&&N.best){c.font="12px 'Noto Sans KR',sans-serif";c.textAlign='right';c.textBaseline='alphabetic';c.fillStyle='rgba(255,255,255,.75)';c.fillText(`지연 ${N.best.rtt<1?(Math.round(N.best.rtt*500)/1000).toFixed(2):'1+'}초`,vw-8,vh-6)}
 }
 const PADBOT=+new URLSearchParams(location.search).get('pb')||104;
+function freeView23(v){
+  for(const cv of [v.bg,v.net?.cv])if(cv){cv.width=1;cv.height=1}
+}
+function release23(){
+  VIEWS.forEach(freeView23);VIEWS=[];pt.clear();keys.clear();
+}
 function rsize(){
+  if(!M||!rc.clientWidth||!rc.clientHeight)return;
+  release23();
   DPR=Math.min(devicePixelRatio||1,2);RW=rc.clientWidth||vpW();RH=rc.clientHeight||vpH();rc.width=Math.round(RW*DPR);rc.height=Math.round(RH*DPR); // 캔버스가 화면에 놓인 크기 그대로 그린다(다르면 그림이 늘어나고 누른 자리가 어긋난다)
   const h=Math.floor(RH/2);
   VIEWS=M.mode==='duel'?[mkView(0,0,RH-h,RW,h,false,{top:38,bot:6,wx:6.2,nearY:HL+3.1}),mkView(1,0,0,RW,h,true,{top:38,bot:6,wx:6.2,nearY:HL+3.1})]:[mkView(M.me,0,0,RW,RH,false,{top:58,bot:M.p[M.me].pad?PADBOT:M.mode==='watch'?150:14,wx:6.4,crowd:!(M.mode==='net'||M.mode==='watch')})]; // 단추 조작일 때는 아래에 조작판 자리를 남긴다
@@ -1789,7 +1797,7 @@ function drawHero(cv,W,H,name,lk){
   const b=P(.2,2.6,1.5),g=P(.2,2.6,0);
   for(const w of who){if(!w){c.drawImage(V.net.cv,V.net.x,V.net.y,V.net.w,V.net.h);continue}
     const q=P(w[1],w[2],0),u=q[2]*CS;c.fillStyle='rgba(55,16,4,.3)';c.beginPath();c.ellipse(q[0]+u*.1,q[1]+u*.03,u*.46,u*.15,0,0,TAU);c.fill();drawChar(c,q[0],q[1],u,w[0],w[3])}
-  c.fillStyle='rgba(45,12,2,.3)';c.beginPath();c.ellipse(g[0],g[1],ballR(g[2])*1.1,ballR(g[2])*.5,0,0,TAU);c.fill();drawBall(c,b[0],b[1],ballR(b[2]),.6);
+  c.fillStyle='rgba(45,12,2,.3)';c.beginPath();c.ellipse(g[0],g[1],ballR(g[2])*1.1,ballR(g[2])*.5,0,0,TAU);c.fill();drawBall(c,b[0],b[1],ballR(b[2]),.6);freeView23(V);
 }
 </script>
 <script>
@@ -2180,11 +2188,11 @@ function touched(){const t=Date.now(),was=A.dorm;actAt=t;A.dorm=false;
 addEventListener('pointerdown',touched,true);addEventListener('keydown',touched,true);
 setInterval(()=>{const q=Date.now()-actAt;
   if(A.st==='idle'&&!A.dorm&&q>IDLE_MS){A.dorm=true;pushLobby();if(A.view==='lobby')drawWho()}
-  else if(A.st==='seek'&&A.game==='warm'&&q>IDLE_MS*2){toLobby();toast('오래 기다려서 방을 닫았습니다')}},Math.min(5000,IDLE_MS/2));
+  else if(A.st==='seek'&&A.game==='warm'&&document.hidden&&q>IDLE_MS*2){toLobby();toast('오래 기다려서 방을 닫았습니다')}},Math.min(5000,IDLE_MS/2));
 
 /* 대기실 */
 function pushLobby(){
-  Net.lobbySet({nm:A.name||null,r:rateOf(A.name),sy:A.sty,lk:A.lk,st:A.st==='idle'&&(A.dorm||document.hidden)?'away':A.st,a:A.a||null,vs:A.vs,ans:A.ans,sc:A.st==='play'?A.sc||null:null,
+  Net.lobbySet({nm:A.name||null,r:rateOf(A.name),sy:A.sty,lk:A.lk,st:(A.st==='idle'&&(A.dorm||document.hidden))||(A.game==='warm'&&document.hidden)?'away':A.st,a:A.a||null,vs:A.vs,ans:A.ans,sc:A.st==='play'?A.sc||null:null,
     rm:A.st==='seek'&&A.room?{t:A.room.t||null,q:A.room.q?1:null}:null,mid:A.st==='play'?A.mid||null:null,op:A.st==='play'&&A.opp?A.opp.id:null,wm:A.st==='watch'?A.wj||null:null,
     inv:A.inv?{to:A.inv.to,mid:A.inv.mid,c:A.inv.c,rs:A.inv.rs,cu:A.inv.cu||null}:null,say:A.st==='watch'&&A.say?{t:A.say.t,n:A.say.n}:null});
 }
@@ -2287,6 +2295,7 @@ function accept(p,iv){
 }
 function closeAsk(){if(A.prompt){A.prompt=null;if(A.modal==='ask')modal(A.under||null)}}
 function mm(){
+  if(document.hidden&&A.game==='warm')return;
   const me=Net.id;if(!online())return;const now=Date.now(),oth=A.peers.filter(p=>p.id!==me&&p.s&&p.s.nm);
   for(const p of oth){const iv=p.s.inv;if(!iv||iv.to!==me||A.handled.has(iv.mid)||A.st==='play'||isMe(p)||cupPlayed(p.s.nm))continue;
     if(A.inv&&A.inv.to===p.id){if(me>p.id)accept(p,iv);continue}
@@ -2312,9 +2321,10 @@ function court(msg,btn,a,b){
   M.assist=!!A.easy&&M.mode==='cpu'&&!M.p[M.me].pad;
 
   modal(null);$('barmsg').textContent=msg;$('barmsg').hidden=!msg;$('exit').textContent=btn;$('bar').className=M.mode==='duel'?'mid':'';
-  view('court');rsize();last=performance.now();cancelAnimationFrame(arenaFrame);arenaFrame=requestAnimationFrame(loop);
+  cancelAnimationFrame(replayFrame);view('court');rsize();last=performance.now();cancelAnimationFrame(arenaFrame);arenaFrame=requestAnimationFrame(loop);
 }
 function toLobby(){
+  cancelAnimationFrame(arenaFrame);release23();rc.width=rc.height=1;
   if(A.st==='seek')A.inv=null;
   cancelAnimationFrame(replayFrame);if(M&&M.net)netLeave(true);M=null;A.game='';A.room=null;A.say=null;clearTimeout(chT);pt.clear();keys.clear();A.wj=null;if(A.wch){A.wch.leave();A.wch=null}
   if(A.st!=='idle'||A.vs||A.ans){A.st='idle';A.vs=null;A.ans=null}
@@ -2324,7 +2334,7 @@ function startCpu(warm){
   if(!warm&&A.inv)return toast('온라인 신청을 먼저 취소하세요.');
   A.game=warm?'warm':'cpu';const ks=Object.keys(STY);
   newMatch({mode:'cpu',surface:warm?null:legs[A.arenaCourt],names:[A.name||'나','컴퓨터'],styles:[A.sty,ks[Math.floor(Math.random()*4)]],ai:[AUTO,warm?0:A.lv],me:0,pad:[A.ctl==='pad'&&!warm,false],
-    len:warm?'g4':A.len,sp:SPD[warm?'slow':A.spd],onEnd:warm?()=>setTimeout(()=>{if(A.game==='warm')startCpu(true)},0):endLocal});
+    len:warm?'g4':A.len,sp:SPD[warm?'slow':A.spd],onEnd:warm?(w,m)=>setTimeout(()=>{if(A.game==='warm'&&M===m)startCpu(true)},0):endLocal});
   const tip=!warm&&M.p[0].pad;
   court(warm?(A.room&&A.room.t?`방 “${A.room.t}” · 누가 들어오면 바로 시작`:'상대를 기다리는 중 · 들어오면 바로 시작'):tip?'왼쪽 스틱으로 움직이고, 원이 겹칠 때 오른쪽 단추. 누른 뒤에는 스틱 좌우가 공 방향입니다':'',warm?'방 닫기':'멈춤',A.lk,(warm?0:A.lv)+11);
   if(tip){const m=M;setTimeout(()=>{if(M===m)$('barmsg').hidden=true},15000)}
@@ -2789,17 +2799,19 @@ function endNet(w,m){
 /* 경기 진행 */
 let arenaFrame=0,last=0;
 function loop(n){
-  if(A.view!=='court'||!M)return;cancelAnimationFrame(arenaFrame);arenaFrame=requestAnimationFrame(loop);
+  if(A.view!=='court'||!M||M.ended)return;cancelAnimationFrame(arenaFrame);arenaFrame=requestAnimationFrame(loop);
   let d=Math.min(.05,(n-last)/1000);last=n;
-  if(!M.paused){keysMove();padTick();
+  if(!M.paused&&!(document.hidden&&A.game==='warm')){keysMove();padTick();
 
   while(d>1e-6&&M&&!M.ended&&!M.paused){const h=Math.min(d,1/120);tick(h);d-=h}}
-  if(M&&A.view==='court'){if(++szN>20){szN=0;const w=rc.clientWidth,h=rc.clientHeight;if(w&&(w!==RW||h!==RH))rsize()}draw();padGauge()}
+  if(M&&A.view==='court'&&VIEWS.length){if(++szN>20){szN=0;const w=rc.clientWidth,h=rc.clientHeight;if(w&&(w!==RW||h!==RH))rsize()}draw();padGauge()}
 }
 let szN=0;
 
 /* 조작: 손가락을 끄는 만큼 내 선수가 움직인다. 서브는 화면을 한 번 누른다 */
 const pt=new Map(),keys=new Set();
+rc.addEventListener('contextlost',e=>e.preventDefault());
+rc.addEventListener('contextrestored',()=>{if(M&&A.view==='court'){rsize();draw()}});
 const viewAt=e=>VIEWS.length>1?(e.clientY>RH/2?VIEWS[0]:VIEWS[1]):VIEWS[0];
 const frozen=i=>M.p[i].ai!=null||M.p[i].pad||(M.st==='serve'&&i===M.srv);
 rc.addEventListener('pointerdown',e=>{
@@ -2965,12 +2977,16 @@ $('rnext').onclick=()=>{
   if(cupPlayed(p.s.nm))return toast('대회 중에는 같은 상대와 한 번만 경기합니다.');
   toLobby();invite(p,1);
 };
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)touched();if(A.st==='idle')pushLobby();if(!document.hidden||!M)return;if(A.game==='warm')toLobby();else if(A.game!=='net'&&!M.paused&&!M.ended)$('exit').click()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){touched();if(A.game==='warm'){pushLobby();last=performance.now()}if(M)onSize()}if(A.st==='idle')pushLobby();if(!document.hidden||!M)return;if(A.game==='warm'){pt.clear();keys.clear();pushLobby()}else if(A.game!=='net'&&A.game!=='watch'&&!M.paused&&!M.ended)$('exit').click()});
 /* 제목이 길어 소리 단추에 닿으면 닿지 않을 만큼만 글씨를 줄인다 */
 function fitTitle(){const h=document.querySelector('#lobby h1'),b=$('snd');if(!h||$('lobby').hidden)return;h.style.fontSize='';h.style.webkitTextStroke='';
   const r=document.createRange();r.selectNodeContents(h);const w=r.getBoundingClientRect().width,hr=h.getBoundingClientRect(),room=2*(b.getBoundingClientRect().left-(hr.left+hr.width/2))-20;
   if(w>room&&room>80){const f=parseFloat(getComputedStyle(h).fontSize)*room/w;h.style.fontSize=f+'px';h.style.webkitTextStroke=Math.max(5,f*.18)+'px var(--ink)'}}
-const onSize=()=>{hero();fitTitle();if(M)rsize()};addEventListener('resize',onSize);addEventListener('orientationchange',()=>setTimeout(onSize,300));fitTitle();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTitle);
+let sizeTimer23;
+const onSize=()=>{clearTimeout(sizeTimer23);sizeTimer23=setTimeout(()=>{
+  if(document.hidden)return;
+  hero();fitTitle();if(M&&(RW!==rc.clientWidth||RH!==rc.clientHeight||DPR!==Math.min(devicePixelRatio||1,2)))rsize()
+},140)};addEventListener('resize',onSize);addEventListener('orientationchange',()=>setTimeout(onSize,300));fitTitle();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTitle);
 
 const kit=ls.get('arena-kit',{}),jerseys=['#cefc44','#ee5943','#44baff','#fbfcff','#a690ff','#13284c'];
 function dress(l){l.badge18=rank18(pass10.pressure18?.stars||0);l.trim17=pass10.kit;l.racket=gear10[pass10.kit]?.[2];

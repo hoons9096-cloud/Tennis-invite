@@ -1,0 +1,24 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="app.webmanifest"><title>셈트 접속 알림</title>
+<style>body{background:#09283a;color:white;font:17px/1.6 system-ui;margin:10vh auto;padding:20px;max-width:420px}button,a{display:block;background:#bdff55;color:#09283a;padding:14px;border:0;border-radius:14px;font:bold 16px system-ui;margin:14px 0;text-align:center;width:100%;box-sizing:border-box}input,textarea{width:100%;box-sizing:border-box;padding:14px;border-radius:10px;font-size:16px}small{color:#acd6dc}button:disabled{opacity:.5}</style>
+<small>S.E.M.T · OPEN & ARENA</small><h1>접속 알림</h1>
+<p>아이폰에서는 Safari의 공유 메뉴에서 홈 화면에 추가한 뒤 새 아이콘으로 열어 주세요.</p>
+<section id="form"><label>관리자 설정에서 발급한 공개 키<input id="pub" autocomplete="off" placeholder="공개 키 붙여넣기"></label>
+<button id="join" disabled>이 기기로 알림 받기</button></section>
+<p id="msg" role="status"></p><section id="done" hidden>아래 구독 정보를 관리자 설정에 직접 붙여넣어야 알림이 시작됩니다. 다른 사람에게 공유하지 마세요.<textarea id="sub" rows="3" readonly></textarea><button id="copy">구독 정보 복사</button><button id="stop">구독 해제</button></section>
+<a href="../semt-arena.html">경기장 열기</a>
+<script>
+const by=id=>document.getElementById(id),say=t=>by('msg').textContent=t;
+let reg;
+function show(s){by('done').hidden=!s;by('form').hidden=!!s;by('sub').value=s?JSON.stringify(s):''}
+(async()=>{
+if(!('serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window))return say('웹 푸시를 사용할 수 없습니다. 홈 화면에서 열어 주세요.');
+await navigator.serviceWorker.register('./sw.js');reg=await navigator.serviceWorker.ready;show(await reg.pushManager.getSubscription());by('join').disabled=false
+})().catch(()=>say('알림 초기화 실패. 인터넷 연결을 확인하세요.'));
+by('join').onclick=async()=>{try{
+const key=by('pub').value.trim();if(!/^[\w-]{87}$/.test(key))return say('공개 키를 다시 확인하세요.');
+if(await Notification.requestPermission()!=='granted')return say('기기 설정에서 알림을 허용하세요.');
+show(await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0))}));say('기기 등록 완료 · 서버 연결 필요')
+}catch(e){say('구독 실패 · '+e.name)}};
+by('stop').onclick=async()=>{await(await reg.pushManager.getSubscription())?.unsubscribe();show(await reg.pushManager.getSubscription());say('기기 구독을 해제했습니다.')};
+by('copy').onclick=async()=>{try{await navigator.clipboard.writeText(by('sub').value);say('복사했습니다. 관리자 설정에 붙여넣어 주세요.')}catch{by('sub').select();say('선택된 내용을 복사하세요.')}};
+</script></html>
